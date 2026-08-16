@@ -120,14 +120,64 @@ def clash_check(buffer_meters: float = 15.0):
         - `results`: per-building list sorted by risk (red → green)
     """
     try:
+        import geopandas as gpd
+        import os
+        import pandas as pd
+
         if not os.path.exists(ALIGNMENT_PATH):
             raise FileNotFoundError(f"Alignment file not found: {ALIGNMENT_PATH}")
         if not os.path.exists(BUILDINGS_PATH):
             raise FileNotFoundError(f"Buildings file not found: {BUILDINGS_PATH}")
 
-        raw_results = run_clash_check(ALIGNMENT_PATH, BUILDINGS_PATH, buffer_meters=buffer_meters)
+        
+        # 1. Load Official OSM Buildings
+        osm_gdf = gpd.read_file(BUILDINGS_PATH)
+        osm_gdf["is_unregistered"] = False
+        
+        # 2. Load Overture Cache
+        cache_path = os.path.join(os.path.dirname(__file__), "data", "overture_nagpur.geojson")
+        if os.path.exists(cache_path) and os.path.getsize(cache_path) > 1000:
+            overture_gdf = gpd.read_file(cache_path)
+            
+            # Reproject to metric to do a fast spatial diff to find ONLY unregistered buildings
+            osm_proj = osm_gdf.to_crs("EPSG:32643")
+            overture_proj = overture_gdf.to_crs("EPSG:32643")
+            
+            # FAST CROP: Only diff buildings within 1km of the flyover to save massive time
+            alignment_gdf = gpd.read_file(ALIGNMENT_PATH).to_crs("EPSG:32643")
+            search_area = alignment_gdf.geometry.buffer(1000).unary_union
+            overture_proj = overture_proj[overture_proj.intersects(search_area)]
+            
+            # Buffer official buildings by 5m to account for slight misalignment
+            osm_proj['geometry'] = osm_proj.buffer(5)
+            
+            # Spatial join to drop Overture buildings that overlap official OSM
+            joined = gpd.sjoin(overture_proj, osm_proj, how="left", predicate="intersects")
+            unreg_proj = joined[joined["index_right"].isna()].copy()
+            
+            unreg_gdf = unreg_proj.to_crs("EPSG:4326").drop_duplicates(subset=["id"])
+            unreg_gdf["is_unregistered"] = True
+            
+            # Match columns and merge
+            # Keep only geometry, id/osmid, is_unregistered
+            unreg_gdf = unreg_gdf[["geometry", "id", "is_unregistered"]].rename(columns={"id": "osmid"})
+            osm_clean = osm_gdf[["geometry", "osmid", "is_unregistered"]] if "osmid" in osm_gdf.columns else osm_gdf[["geometry", "id", "is_unregistered"]].rename(columns={"id": "osmid"})
+            
+            combined_gdf = pd.concat([osm_clean, unreg_gdf], ignore_index=True)
+            combined_gdf = gpd.GeoDataFrame(combined_gdf, geometry="geometry", crs="EPSG:4326")
+        else:
+            combined_gdf = osm_gdf
+
+        raw_results = run_clash_check(ALIGNMENT_PATH, buildings_gdf=combined_gdf, buffer_meters=buffer_meters)
         enriched = enrich_results(raw_results)
         stats = summary_stats(enriched)
+
+        # Separate out the unregistered buildings to pass back as legacy structure list for drawing
+        # (Though we will draw them using the clash loop now in frontend, keeping this prevents breaks)
+        unreg_structures = []
+        if "combined_gdf" in locals() and "is_unregistered" in combined_gdf.columns:
+            unreg_only = combined_gdf[combined_gdf["is_unregistered"]]
+            # We don't strictly need to return coordinates if we draw from clash results, but let's keep it safe.
 
         # Persist to DB
         try:
@@ -145,6 +195,7 @@ def clash_check(buffer_meters: float = 15.0):
             "buffer_meters": buffer_meters,
             "summary": stats,
             "results": enriched,
+            "structures": [] # No longer needed, frontend will render from results
         }
 
     except Exception as e:
@@ -324,18 +375,62 @@ def scene_data(buffer_meters: float = 15.0):
         - `stats`: summary stats (total, flagged, by_risk)
     """
     try:
+        import geopandas as gpd
+        import pandas as pd
+        import json
+        import os
+
         if not os.path.exists(ALIGNMENT_PATH) or not os.path.exists(BUILDINGS_PATH):
             raise FileNotFoundError("GeoJSON data files not found.")
 
-        raw_results = run_clash_check(ALIGNMENT_PATH, BUILDINGS_PATH, buffer_meters=buffer_meters)
+        # 1. Load Official OSM Buildings
+        osm_gdf = gpd.read_file(BUILDINGS_PATH)
+        osm_gdf["is_unregistered"] = False
+        
+        # 2. Load Overture Cache
+        cache_path = os.path.join(os.path.dirname(__file__), "data", "overture_nagpur.geojson")
+        if os.path.exists(cache_path) and os.path.getsize(cache_path) > 1000:
+            overture_gdf = gpd.read_file(cache_path)
+            
+            # Reproject to metric to do a fast spatial diff to find ONLY unregistered buildings
+            osm_proj = osm_gdf.to_crs("EPSG:32643")
+            overture_proj = overture_gdf.to_crs("EPSG:32643")
+            
+            # FAST CROP: Only diff buildings within 1km of the flyover to save massive time
+            alignment_gdf = gpd.read_file(ALIGNMENT_PATH).to_crs("EPSG:32643")
+            search_area = alignment_gdf.geometry.buffer(1000).unary_union
+            overture_proj = overture_proj[overture_proj.intersects(search_area)]
+            
+            # Buffer official buildings by 5m to account for slight misalignment
+            osm_proj['geometry'] = osm_proj.buffer(5)
+            
+            # Spatial join to drop Overture buildings that overlap official OSM
+            joined = gpd.sjoin(overture_proj, osm_proj, how="left", predicate="intersects")
+            unreg_proj = joined[joined["index_right"].isna()].copy()
+            
+            unreg_gdf = unreg_proj.to_crs("EPSG:4326").drop_duplicates(subset=["id"])
+            unreg_gdf["is_unregistered"] = True
+            
+            # Match columns and merge
+            # Keep only geometry, id/osmid, is_unregistered
+            unreg_gdf = unreg_gdf[["geometry", "id", "is_unregistered"]].rename(columns={"id": "osmid"})
+            osm_clean = osm_gdf[["geometry", "osmid", "is_unregistered"]] if "osmid" in osm_gdf.columns else osm_gdf[["geometry", "id", "is_unregistered"]].rename(columns={"id": "osmid"})
+            
+            combined_gdf = pd.concat([osm_clean, unreg_gdf], ignore_index=True)
+            combined_gdf = gpd.GeoDataFrame(combined_gdf, geometry="geometry", crs="EPSG:4326")
+        else:
+            combined_gdf = osm_gdf
+            combined_gdf = combined_gdf.to_crs("EPSG:4326")
+            
+        raw_results = run_clash_check(ALIGNMENT_PATH, buildings_gdf=combined_gdf, buffer_meters=buffer_meters)
         enriched    = enrich_results(raw_results)
         stats       = summary_stats(enriched)
 
         # Build fast lookup: building_id → risk data
         risk_lookup = {str(r["building_id"]): r for r in enriched}
 
-        # Load building geometries
-        buildings_gdf = gpd.read_file(BUILDINGS_PATH).to_crs("EPSG:4326")
+        # Use the combined dataset
+        buildings_gdf = combined_gdf.to_crs("EPSG:4326")
 
         buildings_out = []
         for _, row in buildings_gdf.iterrows():
@@ -360,11 +455,12 @@ def scene_data(buffer_meters: float = 15.0):
             height_m = float(floors) * 3.0
 
             buildings_out.append({
-                "osmid":       bldg_id,
-                "coordinates": [[c[0], c[1]] for c in coords],
-                "height_m":    height_m,
-                "risk":        risk,
-                "distance_m":  round(distance, 2),
+                "osmid":           bldg_id,
+                "coordinates":     [[c[0], c[1]] for c in coords],
+                "height_m":        height_m,
+                "risk":            risk,
+                "distance_m":      round(distance, 2),
+                "is_unregistered": row.get("is_unregistered", False)
             })
 
         # Extract alignment coordinates
@@ -566,3 +662,67 @@ def history_clash(run_id: int):
     if not run:
         raise HTTPException(status_code=404, detail=f"Clash run {run_id} not found")
     return run
+
+class ScanMapRequest(BaseModel):
+    bbox: dict
+
+@app.post("/api/scan-map", tags=["vision"])
+def scan_map(req: ScanMapRequest):
+    """
+    Takes the current map bounding box and queries Overture Maps (AWS S3)
+    dynamically to find structures missing from the official OSM records.
+    """
+    import geopandas as gpd
+    from location_analyzer import fetch_buildings_for_bbox
+    from scripts.fetch_open_buildings import fetch_open_buildings
+    
+    try:
+        print(f"--- OVERTURE MAPS SCAN INITIATED ---")
+        
+        # 1. Fetch OSM buildings for the bbox
+        osm_gdf = fetch_buildings_for_bbox(**req.bbox)
+        
+        # 2. Fetch Overture Maps Ground Truth from Cache
+        import os
+        cache_path = os.path.join(os.path.dirname(__file__), "data", "overture_nagpur.geojson")
+        
+        if not os.path.exists(cache_path) or os.path.getsize(cache_path) < 1000:
+            return {"structures": [], "error": "Cache is still downloading from S3. Please wait 15 minutes and try again."}
+            
+        print("[MODEL] Loading Overture Maps from blazing-fast local cache...")
+        overture_gdf = gpd.read_file(cache_path)
+        
+        # Filter cache by bbox
+        overture_gdf = overture_gdf.cx[req.bbox["west"]:req.bbox["east"], req.bbox["south"]:req.bbox["north"]]
+        
+        structures = []
+        if not overture_gdf.empty and not osm_gdf.empty:
+            # Reproject to metric for 5m buffer diffing
+            osm_proj = osm_gdf.to_crs("EPSG:32643")
+            overture_proj = overture_gdf.to_crs("EPSG:32643")
+            
+            osm_proj['geometry'] = osm_proj.buffer(5)
+            
+            # Spatial join
+            joined = gpd.sjoin(overture_proj, osm_proj, how="left", predicate="intersects")
+            unreg_proj = joined[joined["index_right"].isna()].copy()
+            
+            # Reproject back
+            unreg_gdf = unreg_proj.to_crs("EPSG:4326").drop_duplicates(subset=["id"])
+            print(f"[RESULT] Found {len(unreg_gdf)} totally unregistered structures in Overture Maps vs OSM.")
+            
+            for _, row in unreg_gdf.iterrows():
+                geom = row.geometry
+                if geom is None or geom.is_empty:
+                    continue
+                coords = list(geom.exterior.coords) if geom.geom_type == "Polygon" else list(list(geom.geoms)[0].exterior.coords)
+                structures.append({
+                    "id": str(row.get("id", "unreg")),
+                    "coordinates": [[c[0], c[1]] for c in coords],
+                })
+                
+        return {"structures": structures}
+        
+    except Exception as e:
+        print(f"Overture Maps diffing failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

@@ -19,4 +19,5 @@ huggingface_hub          # ONNX model download (run scripts/fetch_depth_model.py
 
 # Phase 9 — Unregistered Structure Detection
 ultralytics              # YOLOv8s building segmentation fallback
+sahi                     # Slicing Aided Hyper Inference (SAHI) for detecting micro-structures
                          # NOTE: install with Python 3.10 venv (ml-env) for CUDA torch support

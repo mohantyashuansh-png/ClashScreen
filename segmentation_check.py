@@ -117,8 +117,9 @@ def _detect_with_yolo(image_path: str, known_count: int) -> dict:
         )
 
     if _yolo_model is None:
-        # Auto-downloads on first run from Ultralytics Hub
-        _yolo_model = _YOLO("keremberke/yolov8s-building-segmentation")
+        # Auto-downloads on first run from Ultralytics Hub (now local)
+        model_path = os.path.join(os.path.dirname(__file__), "data", "models", "yolov8s-building-segmentation.pt")
+        _yolo_model = _YOLO(model_path)
 
     results = _yolo_model.predict(image_path, conf=0.4, verbose=False)
     detected = len(results[0].masks.data) if results[0].masks is not None else 0

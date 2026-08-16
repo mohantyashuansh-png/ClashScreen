@@ -122,20 +122,27 @@ def summary_stats(clash_results: list[dict]) -> dict:
     total = len(clash_results)
     counts = {"red": 0, "orange": 0, "yellow": 0, "green": 0}
     conf_counts = {"high": 0, "medium": 0, "low": 0}
+    unreg_counts = {"red": 0, "orange": 0, "yellow": 0, "green": 0}
 
     for r in clash_results:
-        counts[r["risk"]] += 1
-        conf_counts[r["confidence"]] += 1
+        if r.get("is_unregistered"):
+            unreg_counts[r["risk"]] += 1
+        else:
+            counts[r["risk"]] += 1
+            conf_counts[r["confidence"]] += 1
 
     flagged = counts["red"] + counts["orange"] + counts["yellow"]
+    unreg_flagged = unreg_counts["red"] + unreg_counts["orange"] + unreg_counts["yellow"]
+    
     return {
         "total_structures": total,
         "flagged": flagged,
         "clear": counts["green"],
         "by_risk": counts,
         "by_confidence": conf_counts,
+        "unreg_by_risk": unreg_counts,
         "recommendation": (
-            f"{flagged} of {total} structures flagged — prioritize "
-            f"{counts['red']} red + {counts['orange']} orange for certified survey."
+            f"{flagged} official structures flagged. "
+            f"WARNING: {unreg_flagged} UNREGISTERED structures also flagged for collision."
         ),
     }

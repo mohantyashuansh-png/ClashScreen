@@ -132,11 +132,19 @@ def save_clash_run(
 def list_clash_runs(limit: int = 20) -> list[dict]:
     conn = _connect()
     rows = conn.execute(
-        "SELECT id, location_name, run_at, buffer_m, total, flagged FROM clash_runs ORDER BY id DESC LIMIT ?",
+        "SELECT id, location_name, run_at, buffer_m, total, flagged, stats_json FROM clash_runs ORDER BY id DESC LIMIT ?",
         (limit,)
     ).fetchall()
     conn.close()
-    return [dict(r) for r in rows]
+    
+    out = []
+    for r in rows:
+        d = dict(r)
+        if d.get("stats_json"):
+            d["stats"] = json.loads(d["stats_json"])
+            del d["stats_json"]
+        out.append(d)
+    return out
 
 
 def get_clash_run(run_id: int) -> dict | None:

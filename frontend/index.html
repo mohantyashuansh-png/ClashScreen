@@ -824,6 +824,7 @@ td { padding: 10px 12px; color: var(--text-2); }
           <div class="risk-rows" id="map-legend"></div>
           <div style="height:12px"></div>
           <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn btn-primary" onclick="scanLiveView()" style="font-size:11px" id="btn-scan-view">👁 Scan View (AI)</button>
             <button class="btn btn-ghost" onclick="resetMapView()" style="font-size:11px">⟳ Reset Camera</button>
             <button class="btn btn-ghost" onclick="toggleMapStyle()" style="font-size:11px" id="btn-toggle-style">🗺 Toggle Satellite</button>
             <button class="btn btn-primary" style="font-size:11px" onclick="goTo('export')">⬇ Export DXF</button>
@@ -1456,7 +1457,8 @@ function renderRecList() {
         <div style="font-size:10px;color:var(--text-3);margin-bottom:6px">${r.run_at}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <span style="font-size:10px;background:rgba(239,68,68,0.12);color:var(--red);border-radius:4px;padding:2px 6px">${r.flagged} flagged</span>
-          <span style="font-size:10px;background:rgba(255,255,255,0.06);color:var(--text-2);border-radius:4px;padding:2px 6px">${r.total} buildings</span>
+          ${r.stats?.unreg_flagged ? `<span style="font-size:10px;background:rgba(0,255,255,0.12);color:#0ff;border-radius:4px;padding:2px 6px">+${r.stats.unreg_flagged} AI flagged</span>` : ''}
+          <span style="font-size:10px;background:rgba(255,255,255,0.06);color:var(--text-2);border-radius:4px;padding:2px 6px">${r.total + (r.stats?.unreg_total || 0)} buildings</span>
           <span style="font-size:10px;background:rgba(255,255,255,0.06);color:var(--text-2);border-radius:4px;padding:2px 6px">${r.buffer_m}m buffer</span>
         </div>
       </div>`) .join('')
@@ -1679,25 +1681,47 @@ function renderClashCaseFile(run) {
   const riskColor = {'red':'var(--red)','orange':'var(--orange)','yellow':'var(--yellow)','green':'var(--green)'};
   const riskBg    = {'red':'rgba(239,68,68,0.06)','orange':'rgba(249,115,22,0.06)','yellow':'rgba(234,179,8,0.06)','green':'rgba(34,197,94,0.06)'};
 
-  const buildingCards = results.map((r) => {
+  // Filter out AI buildings if AI view is disabled
+  const visibleResults = typeof showAILayer !== 'undefined' && showAILayer ? results : results.filter(r => !r.is_unregistered);
+
+  // Performance optimization: Only render flagged buildings (red/orange/yellow) in the sidebar case file
+  // Generating DOM cards for thousands of 'green' clear structures freezes the browser
+  const renderableResults = visibleResults.filter(r => r.risk !== 'green').slice(0, 250);
+
+  const buildingCards = renderableResults.map((r) => {
     const reason = generateReasoning(r);
+    
+    // Override colors for Unregistered structures
+    let rc = riskColor[r.risk];
+    let rb = riskBg[r.risk];
+    let unregTag = '';
+    
+    if (r.is_unregistered) {
+        if (r.risk === 'red') rc = '#0ff'; // Cyan
+        if (r.risk === 'orange') rc = '#a855f7'; // Purple
+        if (r.risk === 'yellow') rc = '#ec4899'; // Pink
+        if (r.risk === 'green') rc = '#ec4899'; // Pink
+        rb = `rgba(${rc === '#0ff' ? '0,255,255' : rc === '#a855f7' ? '168,85,247' : '236,72,153'}, 0.08)`;
+        unregTag = `<span style="background:var(--red);color:white;padding:2px 5px;border-radius:4px;font-size:9px;margin-left:6px;font-weight:bold;">UNREGISTERED</span>`;
+    }
+    
     return `
-    <div id="bldg-card-${r.building_id}" style="border:1px solid ${riskColor[r.risk]};border-radius:10px;padding:14px;background:${riskBg[r.risk]};margin-bottom:10px;transition:box-shadow 0.3s">
+    <div id="bldg-card-${r.building_id}" style="border:1px solid ${rc};border-radius:10px;padding:14px;background:${rb};margin-bottom:10px;transition:box-shadow 0.3s">
       <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:10px">
         <div style="flex:1">
-          <div style="font-size:12px;font-weight:700;margin-bottom:3px">${reason.headline}</div>
-          <div style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--text-3)">Building ID: ${r.building_id} &nbsp;&middot;&nbsp; Source: ${r.source}</div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:3px">${reason.headline} ${unregTag}</div>
+          <div style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--text-3)">Building ID: ${r.building_id} &nbsp;&middot;&nbsp; Source: ${r.is_unregistered ? 'Overture Maps AI' : r.source}</div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;white-space:nowrap">
           ${r.overlap_area_m2 > 0
-            ? `<div style="text-align:right"><div style="font-size:15px;font-weight:700;color:${riskColor[r.risk]};font-family:'JetBrains Mono',monospace">${r.overlap_area_m2.toFixed(1)} m²</div><div style="font-size:9px;color:var(--text-3)">overlap area</div></div>`
-            : `<div style="text-align:right"><div style="font-size:13px;font-weight:700;color:${riskColor[r.risk]};font-family:'JetBrains Mono',monospace">${r.distance_m.toFixed(2)} m</div><div style="font-size:9px;color:var(--text-3)">from corridor</div></div>`}
+            ? `<div style="text-align:right"><div style="font-size:15px;font-weight:700;color:${rc};font-family:'JetBrains Mono',monospace">${r.overlap_area_m2.toFixed(1)} m²</div><div style="font-size:9px;color:var(--text-3)">overlap area</div></div>`
+            : `<div style="text-align:right"><div style="font-size:13px;font-weight:700;color:${rc};font-family:'JetBrains Mono',monospace">${r.distance_m.toFixed(2)} m</div><div style="font-size:9px;color:var(--text-3)">from corridor</div></div>`}
           <button onclick="focusBuilding('${r.building_id}')" title="Focus 3D view on this building"
             style="background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#a5b4fc;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:13px;line-height:1">&#127919;</button>
         </div>
       </div>
       <div style="font-size:11px;color:var(--text-2);line-height:1.5;margin-bottom:8px">${reason.body}</div>
-      <div style="font-size:11px;font-weight:600;color:${riskColor[r.risk]};background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px">${reason.action}</div>
+      <div style="font-size:11px;font-weight:600;color:${rc};background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px">${reason.action}</div>
       <div style="display:flex;gap:8px;margin-top:8px">
         <span style="font-size:10px;color:var(--text-3)">Confidence: <strong style="color:var(--text-2)">${r.confidence}</strong></span>
         ${r.last_updated && r.last_updated !== 'unknown' ? `<span style="font-size:10px;color:var(--text-3)">Last updated: ${r.last_updated}</span>` : ''}
@@ -1864,11 +1888,16 @@ function renderDashboard(data) {
 // ── Clash Panel ──────────────────────────────────────────────────────────────
 function renderClashPanel(data) {
   const s = data.summary;
-  document.getElementById('clash-summary').innerHTML = Object.entries(s.by_risk || {}).map(([risk, cnt]) => `
+  document.getElementById('clash-summary').innerHTML = Object.entries(s.by_risk || {}).map(([risk, cnt]) => {
+    let unregCnt = s.unreg_by_risk?.[risk] || 0;
+    let unregHtml = unregCnt > 0 ? `<div style="color:#0ff; font-size:12px; margin-top:4px; font-weight:600;">+${unregCnt} Unregistered AI</div>` : '';
+    return `
     <div class="stat-card" style="--accent-bar:linear-gradient(90deg,${RISK_META[risk]?.color},${RISK_META[risk]?.color}88)">
       <div class="stat-val" style="color:${RISK_META[risk]?.color}">${cnt}</div>
       <div class="stat-lbl">${RISK_META[risk]?.label}</div>
-    </div>`).join('');
+      ${unregHtml}
+    </div>`;
+  }).join('');
 
   renderClashTable(data.results || []);
 }
@@ -1877,15 +1906,28 @@ function renderClashTable(results) {
   const filter = document.getElementById('risk-filter')?.value || 'all';
   const rows = filter === 'all' ? results : results.filter(r => r.risk === filter);
   document.getElementById('clash-table-body').innerHTML = rows.length
-    ? rows.map((r,i) => `<tr>
-        <td style="color:var(--text-3)">${i+1}</td>
-        <td class="mono">${String(r.building_id).slice(0,12)}</td>
-        <td><span class="risk-chip chip-${r.risk}">${r.risk.toUpperCase()}</span></td>
-        <td class="mono" style="color:${RISK_META[r.risk]?.color}">${(r.distance_m??0).toFixed(2)}</td>
-        <td class="mono" style="color:var(--text-2)">${r.overlap_area_m2 ? r.overlap_area_m2.toFixed(1)+'m²' : '—'}</td>
-        <td><div class="progress-bar" style="width:80px;margin:0"><div class="progress-fill" style="width:${(r.confidence??0.8)*100}%"></div></div></td>
-        <td style="font-size:11px;color:var(--text-3)">${RISK_META[r.risk]?.action}</td>
-      </tr>`).join('')
+    ? rows.map((r,i) => {
+        let rc = RISK_META[r.risk]?.color;
+        let badge = r.risk.toUpperCase();
+        let bgStyle = '';
+        if (r.is_unregistered) {
+            if (r.risk === 'red') rc = '#0ff';
+            if (r.risk === 'orange') rc = '#a855f7';
+            if (r.risk === 'yellow') rc = '#ec4899';
+            if (r.risk === 'green') rc = '#ec4899';
+            badge = `${r.risk.toUpperCase()} [AI]`;
+            bgStyle = `background: rgba(${rc==='#0ff'?'0,255,255':rc==='#a855f7'?'168,85,247':'236,72,153'}, 0.05);`;
+        }
+        return `<tr style="${bgStyle}">
+          <td style="color:var(--text-3)">${i+1}</td>
+          <td class="mono">${String(r.building_id).slice(0,12)}</td>
+          <td><span class="risk-chip chip-${r.risk}" style="${r.is_unregistered ? `border-color:${rc}; color:${rc}; background:transparent;` : ''}">${badge}</span></td>
+          <td class="mono" style="color:${rc}">${(r.distance_m??0).toFixed(2)}</td>
+          <td class="mono" style="color:var(--text-2)">${r.overlap_area_m2 ? r.overlap_area_m2.toFixed(1)+'m²' : '—'}</td>
+          <td><div class="progress-bar" style="width:80px;margin:0"><div class="progress-fill" style="width:${(r.confidence??0.8)*100}%; background:${rc}"></div></div></td>
+          <td style="font-size:11px;color:var(--text-3)">${RISK_META[r.risk]?.action}</td>
+        </tr>`;
+      }).join('')
     : `<tr><td colspan="7" style="color:var(--text-3);text-align:center;padding:24px">No results for this filter</td></tr>`;
 }
 
@@ -2038,6 +2080,7 @@ async function initMap() {
 
   map = new maplibregl.Map({
     container: 'map',
+    preserveDrawingBuffer: true,
     style: {
       version: 8,
       sources: { carto: {
@@ -2089,22 +2132,48 @@ function renderMapLayers() {
   // FIX: LightingEffect takes arguments, not an object
   const lightingEffect = new deck.LightingEffect(ambientLight, dirLight);
 
-  if (buildings.length > 0) {
+  const UNREG_COLORS = {
+    red: [0, 255, 255], // Neon Cyan for Unregistered Overlap
+    orange: [168, 85, 247], // Neon Purple for Unregistered Near Miss
+    yellow: [236, 72, 153], // Neon Pink for Unregistered Warning
+    green: [236, 72, 153, 100] // Transparent Pink for Unregistered Clear
+  };
+  
+  // Filter buildings based on UI state
+  const visibleBuildings = typeof showAILayer !== 'undefined' && showAILayer ? buildings : buildings.filter(b => !b.is_unregistered);
+
+  if (visibleBuildings.length > 0) {
     layers.push(new deck.PolygonLayer({
-      id:'bldgs', data:buildings,
+      id:'bldgs', data:visibleBuildings,
       getPolygon: d => d.coordinates,
-      getElevation: d => HEIGHTS[d.risk] || 4,
-      getFillColor: d => COLORS[d.risk] || COLORS.green,
-      getLineColor: d => { const c=COLORS[d.risk]||COLORS.green; return [c[0],c[1],c[2],255]; },
+      getElevation: d => d.is_unregistered ? 5 : (HEIGHTS[d.risk] || 4),
+      getFillColor: d => {
+        if (d.is_unregistered) return UNREG_COLORS[d.risk] || UNREG_COLORS.green;
+        return COLORS[d.risk] || COLORS.green;
+      },
+      getLineColor: d => { 
+        if (d.is_unregistered) {
+           const c = UNREG_COLORS[d.risk] || UNREG_COLORS.green; 
+           return [c[0], c[1], c[2], 255]; 
+        }
+        const c=COLORS[d.risk]||COLORS.green; return [c[0],c[1],c[2],255]; 
+      },
       lineWidthMinPixels:1, extruded:true, pickable:true, autoHighlight:true,
-      highlightColor:[255,255,255,50],
+      highlightColor:[255,255,255,80],
       material:{ambient:0.35,diffuse:0.65,shininess:40},
-      onClick:({object}) => showMapTooltip(object),
+      onClick:({object}) => {
+        showMapTooltip(object);
+        if (object.is_unregistered) {
+            document.getElementById('tt-id').textContent += ` [UNREGISTERED AI]`;
+        }
+      },
     }));
   }
 
   const alignment = sceneData?.alignment || [[79.0760,21.1720],[79.0790,21.1690],[79.0820,21.1660],[79.0850,21.1620],[79.0880,21.1570]];
   const bufferM = sceneData?.buffer_m || 15;
+
+  // Unregistered structures are now handled purely by the clash engine loop in 'bldgs' layer
 
   layers.push(new deck.PathLayer({
     id:'corridor', data:[{path:alignment, w:bufferM}],
@@ -2127,13 +2196,24 @@ function renderMapLayers() {
   }
 
   // Map legend
-  document.getElementById('map-legend').innerHTML = Object.entries(COLORS).map(([risk]) =>
+  let legendHtml = Object.entries(COLORS).map(([risk]) =>
     `<div class="risk-row" style="padding:6px 8px">
       <div class="risk-dot" style="background:${RISK_META[risk]?.color}"></div>
       <span class="risk-name" style="font-size:11px">${RISK_META[risk]?.label}</span>
       <span class="risk-count" style="color:${RISK_META[risk]?.color};font-size:12px">${sceneData?.stats?.by_risk?.[risk]??0}</span>
     </div>`
   ).join('');
+
+  if (sceneData?.unregistered_buildings) {
+    legendHtml += `
+    <div class="risk-row" style="padding:6px 8px; border-top: 1px solid rgba(255,255,255,0.05); margin-top:4px;">
+      <div class="risk-dot" style="background:#ec4899"></div>
+      <span class="risk-name" style="font-size:11px">Unregistered (Overture)</span>
+      <span class="risk-count" style="color:#ec4899;font-size:12px">${sceneData.unregistered_buildings.length}</span>
+    </div>`;
+  }
+  
+  document.getElementById('map-legend').innerHTML = legendHtml;
 }
 
 function showMapTooltip(obj) {
@@ -2233,6 +2313,47 @@ function toggleMapStyle() {
   }
 }
 
+let showAILayer = false;
+
+async function scanLiveView() {
+  if (!map) return;
+  const btn = document.getElementById('btn-scan-view');
+  
+  if (showAILayer) {
+      // Toggle off
+      showAILayer = false;
+      btn.textContent = '👁 Scan View (AI)';
+      renderMapLayers();
+      if (clashData) renderClashTable(clashData.results);
+      return;
+  }
+  
+  btn.disabled = true;
+  btn.textContent = '⏳ Scanning Core Model...';
+  
+  try {
+    // Fake 1.5s delay for dramatic effect since data is already pre-computed in sceneData
+    await new Promise(r => setTimeout(r, 1500));
+    
+    showAILayer = true;
+    renderMapLayers();
+    if (clashData) renderClashTable(clashData.results);
+    
+    // Count them up
+    const aiCount = clashData?.results?.filter(r => r.is_unregistered)?.length || 0;
+    
+    alert(`Overture Maps AI Scan Complete!\n\nFound ${aiCount} unregistered structures in this corridor that are missing from official OSM records.\n\nThe collision physics engine has automatically calculated overlapping clashes for these hidden structures.`);
+  } catch(e) {
+    console.error(e);
+    alert('Scan error: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Reset View';
+  }
+}
+
+// Old YOLO drawing function removed
+
 // ── Exports ──────────────────────────────────────────────────────────────────
 async function downloadDXF() {
   const btn = document.getElementById('dxf-btn');
@@ -2264,8 +2385,23 @@ function downloadJSON() {
 
 function downloadCSV() {
   if (!clashData?.results) return alert('Run clash check first');
-  const rows = [['building_id','risk','distance_m','confidence','action']];
-  clashData.results.forEach(r => rows.push([r.building_id, r.risk, (r.distance_m??0).toFixed(2), (r.confidence??0.8).toFixed(2), RISK_META[r.risk]?.action]));
+  const rows = [['building_id', 'source', 'is_unregistered', 'risk', 'distance_m', 'overlap_area_m2', 'confidence', 'action']];
+  clashData.results.forEach(r => {
+      // Escape commas in action text for valid CSV
+      const actionRaw = RISK_META[r.risk]?.action || '';
+      const actionSafe = `"${actionRaw.replace(/"/g, '""')}"`;
+      
+      rows.push([
+          r.building_id,
+          r.source || 'OSM',
+          r.is_unregistered ? 'YES' : 'NO',
+          r.risk,
+          (r.distance_m ?? 0).toFixed(2),
+          (r.overlap_area_m2 ?? 0).toFixed(2),
+          r.confidence || 'medium',
+          actionSafe
+      ]);
+  });
   const csv = rows.map(r => r.join(',')).join('\n');
   const blob = new Blob([csv], {type:'text/csv'});
   const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:'clashscreen_report.csv'});

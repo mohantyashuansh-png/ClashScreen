@@ -14,6 +14,7 @@ import geopandas as gpd
 
 from clash_engine import run_clash_check
 from risk_scoring import enrich_results, summary_stats
+from scripts.fetch_open_buildings import fetch_open_buildings
 
 ox.settings.timeout = 120
 
@@ -112,10 +113,46 @@ def analyze_location(
     # ── Fetch buildings ────────────────────────────────────────────────────────
     if place_name:
         buildings_gdf = fetch_buildings_for_place(place_name)
+        bounds = buildings_gdf.total_bounds # [minx, miny, maxx, maxy]
+        auto_bbox = {"west": bounds[0], "south": bounds[1], "east": bounds[2], "north": bounds[3]}
     elif bbox:
         buildings_gdf = fetch_buildings_for_bbox(**bbox)
+        auto_bbox = bbox
     else:
         buildings_gdf = fetch_buildings_for_bbox(**auto_bbox)
+
+    # ── Fetch Overture Ground Truth & Diff ─────────────────────────────────────
+    print("Fetching Overture Maps ground truth...")
+    overture_gdf = fetch_open_buildings(
+        auto_bbox["west"], auto_bbox["south"], auto_bbox["east"], auto_bbox["north"]
+    )
+    
+    unregistered_out = []
+    if not overture_gdf.empty and not buildings_gdf.empty:
+        # Reproject to metric (UTM zone 43N for central India, good enough for rough 5m buffer)
+        osm_proj = buildings_gdf.to_crs("EPSG:32643")
+        overture_proj = overture_gdf.to_crs("EPSG:32643")
+        
+        # Buffer OSM buildings by 5m to account for slight misalignment
+        osm_proj['geometry'] = osm_proj.buffer(5)
+        
+        # Spatial join to find Overture buildings that DO NOT intersect any buffered OSM building
+        joined = gpd.sjoin(overture_proj, osm_proj, how="left", predicate="intersects")
+        unreg_proj = joined[joined["index_right"].isna()].copy()
+        
+        # Reproject back to lat/lng
+        unreg_gdf = unreg_proj.to_crs("EPSG:4326").drop_duplicates(subset=["id"])
+        print(f"Found {len(unreg_gdf)} totally unregistered structures in Overture Maps vs OSM.")
+        
+        for _, row in unreg_gdf.iterrows():
+            geom = row.geometry
+            if geom is None or geom.is_empty:
+                continue
+            coords = list(geom.exterior.coords) if geom.geom_type == "Polygon" else list(list(geom.geoms)[0].exterior.coords)
+            unregistered_out.append({
+                "id": str(row.get("id", "unreg")),
+                "coordinates": [[c[0], c[1]] for c in coords],
+            })
 
     # ── Write temp files ───────────────────────────────────────────────────────
     tmp_dir = tempfile.mkdtemp()
@@ -163,6 +200,7 @@ def analyze_location(
         "summary":   stats,
         "results":   enriched,
         "buildings": buildings_out,
+        "unregistered_buildings": unregistered_out,
         "alignment": waypoints,
         "buffer_m":  buffer_m,
         "bbox":      result_bbox,

@@ -17,12 +17,20 @@ import osmnx as ox
 import geopandas as gpd
 import os
 
-# Bounding box around Indora-Dighori flyover corridor, Nagpur (~500m strip)
-# osmnx 2.x format: (left=west, bottom=south, right=east, top=north)
-WEST  = 79.0750
-SOUTH = 21.1550
-EAST  = 79.0900
-NORTH = 21.1730
+import json
+from shapely.geometry import LineString
+
+# Dynamically calculate bounding box from alignment
+with open("data/flyover_alignment.geojson", "r") as f:
+    align_data = json.load(f)
+coords = align_data["features"][0]["geometry"]["coordinates"]
+line = LineString(coords)
+bounds = line.bounds # (west, south, east, north)
+
+WEST  = bounds[0] - 0.001
+SOUTH = bounds[1] - 0.001
+EAST  = bounds[2] + 0.001
+NORTH = bounds[3] + 0.001
 
 # osmnx 2.x bbox tuple: (left, bottom, right, top)
 BBOX = (WEST, SOUTH, EAST, NORTH)
