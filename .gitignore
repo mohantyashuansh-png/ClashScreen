@@ -1,0 +1,8 @@
+clashscreen-env/
+ml-env/
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.log
+install_log*.txt

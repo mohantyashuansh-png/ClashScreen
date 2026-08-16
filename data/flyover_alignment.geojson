@@ -1,0 +1,41 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Indora-Dighori Elevated Corridor",
+        "project_code": "NHAI/NH-353D/FLYOVER/2024-25",
+        "width_m": 12,
+        "height_clearance_m": 6,
+        "structure_type": "Flyover / Elevated Road (UHPFRC)",
+        "chainage_start": "0+000",
+        "chainage_end": "8+900",
+        "length_km": 8.9,
+        "notes": "Alignment follows NH-353D. Key nodes: Indora Chowk → Pachpaoli → Kamal Chowk → Golibar Square → Agrasen Chowk → Ashok Chowk → Reshimbagh → Sakkardara → Bhande Plot → Dighori Naka."
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [79.0883, 21.1862],
+          [79.0877, 21.1842],
+          [79.0869, 21.1815],
+          [79.0861, 21.1787],
+          [79.0854, 21.1760],
+          [79.0848, 21.1735],
+          [79.0843, 21.1710],
+          [79.0838, 21.1683],
+          [79.0833, 21.1655],
+          [79.0828, 21.1627],
+          [79.0822, 21.1599],
+          [79.0815, 21.1572],
+          [79.0808, 21.1543],
+          [79.0800, 21.1514],
+          [79.0793, 21.1483],
+          [79.0785, 21.1452],
+          [79.0779, 21.1420]
+        ]
+      }
+    }
+  ]
+}

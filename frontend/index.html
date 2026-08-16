@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClashScreen — Infrastructure Clash Intelligence</title>
+  <meta name="description" content="AI-powered pre-survey clash detection for urban infrastructure corridors." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/deck.gl@9.0.36/dist.min.js"></script>
+
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════════════════ */
+:root {
+  --bg:          #060a14;
+  --surface:     #111827;
+  --surface2:    #1a2437;
+  --border:      rgba(255,255,255,0.10);
+  --border2:     rgba(255,255,255,0.18);
+  --text:        #f1f5f9;
+  --text-2:      #94a3b8;
+  --text-3:      #64748b;
+
+  --accent:      #6366f1;
+  --accent-2:    #8b5cf6;
+  --accent-glow: rgba(99,102,241,0.3);
+
+  --red:         #ef4444;
+  --orange:      #f97316;
+  --yellow:      #eab308;
+  --green:       #22c55e;
+  --blue:        #3b82f6;
+  --cyan:        #06b6d4;
+
+  --sidebar-w:   240px;
+  --radius:      12px;
+  --radius-sm:   8px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  display: flex;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════════════════════ */
+#sidebar {
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 50;
+}
+
+.logo-wrap {
+  padding: 20px 18px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.logo-hex {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  clip-path: polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.logo-text { line-height: 1; }
+.logo-name { font-size: 15px; font-weight: 700; letter-spacing: -0.4px; }
+.logo-tag  { font-size: 10px; color: var(--text-3); margin-top: 2px; font-weight: 500; }
+
+.nav { flex: 1; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
+
+.nav-section-label {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-3);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  padding: 10px 8px 5px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+.nav-item.active {
+  background: rgba(99,102,241,0.12);
+  color: #a5b4fc;
+  border-color: rgba(99,102,241,0.2);
+}
+.nav-item.active .nav-icon { color: var(--accent); }
+
+.nav-icon { font-size: 15px; width: 18px; text-align: center; flex-shrink: 0; }
+.nav-badge {
+  margin-left: auto;
+  background: var(--red);
+  color: white;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.sidebar-footer {
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(34,197,94,0.08);
+  border: 1px solid rgba(34,197,94,0.15);
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--green);
+  font-weight: 500;
+}
+
+.pulse {
+  width: 7px; height: 7px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+  flex-shrink: 0;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+  50%      { opacity:0.7; box-shadow: 0 0 0 5px rgba(34,197,94,0); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MAIN CONTENT AREA
+═══════════════════════════════════════════════════════════════ */
+#main {
+  flex: 1;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.topbar-title { font-size: 15px; font-weight: 700; flex: 1; letter-spacing: -0.3px; }
+.topbar-sub   { font-size: 12px; color: var(--text-3); }
+
+.topbar-actions { display: flex; gap: 8px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: white;
+  box-shadow: 0 2px 12px var(--accent-glow);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px var(--accent-glow); }
+
+.btn-ghost {
+  background: rgba(255,255,255,0.05);
+  color: var(--text-2);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { background: rgba(255,255,255,0.09); color: var(--text); }
+
+.btn-danger {
+  background: rgba(239,68,68,0.1);
+  color: var(--red);
+  border: 1px solid rgba(239,68,68,0.2);
+}
+.btn-danger:hover { background: rgba(239,68,68,0.18); }
+
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+/* ═══════════════════════════════════════════════════════════════
+   PANEL SYSTEM
+═══════════════════════════════════════════════════════════════ */
+#panels {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 24px;
+  display: none;
+  animation: fadeIn 0.2s ease;
+}
+.panel.active { display: block; }
+
+@keyframes fadeIn { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform: none; } }
+
+/* 3D Map panel has no padding */
+#panel-3d.panel { padding: 0; }
+
+/* ═══════════════════════════════════════════════════════════════
+   GRID / CARD SYSTEM
+═══════════════════════════════════════════════════════════════ */
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 14px; margin-bottom: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 20px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.card-title { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.8px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   STAT CARDS
+═══════════════════════════════════════════════════════════════ */
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.stat-card:hover { border-color: var(--border2); }
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent-bar, linear-gradient(90deg, var(--accent), var(--accent-2)));
+}
+
+.stat-icon { font-size: 20px; margin-bottom: 10px; }
+.stat-val  { font-size: 28px; font-weight: 800; font-family: 'JetBrains Mono', monospace; letter-spacing: -1px; }
+.stat-lbl  { font-size: 11px; color: var(--text-3); margin-top: 4px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-delta { font-size: 11px; margin-top: 6px; font-weight: 600; }
+.delta-good { color: var(--green); }
+.delta-bad  { color: var(--red); }
+
+/* ═══════════════════════════════════════════════════════════════
+   RISK BAR CHART
+═══════════════════════════════════════════════════════════════ */
+.risk-bar-wrap { display: flex; gap: 3px; height: 8px; border-radius: 4px; overflow: hidden; margin: 12px 0; }
+.risk-bar-seg  { height: 100%; transition: width 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+
+.risk-rows { display: flex; flex-direction: column; gap: 8px; }
+.risk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.risk-row:hover { background: rgba(255,255,255,0.05); border-color: var(--border2); }
+
+.risk-dot { width:10px; height:10px; border-radius:3px; flex-shrink:0; }
+.risk-name { flex:1; font-size:12px; font-weight:500; }
+.risk-count { font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:600; }
+.risk-pct { font-size:10px; color:var(--text-3); width:36px; text-align:right; }
+
+/* ═══════════════════════════════════════════════════════════════
+   BUILDINGS TABLE
+═══════════════════════════════════════════════════════════════ */
+.table-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+thead tr { border-bottom: 1px solid var(--border); }
+th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+}
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+tbody tr:hover { background: rgba(255,255,255,0.03); }
+td { padding: 10px 12px; color: var(--text-2); }
+
+.risk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.chip-red    { background:rgba(239,68,68,0.12);   color:var(--red);   border:1px solid rgba(239,68,68,0.2); }
+.chip-orange { background:rgba(249,115,22,0.12);  color:var(--orange);border:1px solid rgba(249,115,22,0.2); }
+.chip-yellow { background:rgba(234,179,8,0.12);   color:var(--yellow);border:1px solid rgba(234,179,8,0.2); }
+.chip-green  { background:rgba(34,197,94,0.10);   color:var(--green); border:1px solid rgba(34,197,94,0.15); }
+
+.mono { font-family:'JetBrains Mono',monospace; }
+
+/* ═══════════════════════════════════════════════════════════════
+   UPLOAD ZONES
+═══════════════════════════════════════════════════════════════ */
+.upload-zone {
+  border: 2px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 36px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(255,255,255,0.01);
+  position: relative;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(99,102,241,0.05);
+}
+
+.upload-icon { font-size: 36px; margin-bottom: 12px; }
+.upload-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.upload-sub   { font-size: 12px; color: var(--text-3); }
+
+.upload-zone input[type=file] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESULT PANELS
+═══════════════════════════════════════════════════════════════ */
+.result-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-top: 14px;
+  display: none;
+}
+.result-box.visible { display: block; animation: fadeIn 0.3s ease; }
+
+.result-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border); }
+.result-row:last-child { border-bottom:none; }
+.result-key { font-size:12px; color:var(--text-3); font-weight:500; }
+.result-val { font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; }
+
+/* ═══════════════════════════════════════════════════════════════
+   3D MAP PANEL
+═══════════════════════════════════════════════════════════════ */
+#map-container { position:relative; width:100%; height:100%; min-height:400px; }
+#map { position:absolute; inset:0; width:100%; height:100%; }
+
+.map-overlay {
+  position:absolute;
+  z-index:10;
+  background: rgba(8,12,24,0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+#map-panel-right {
+  top:16px; right:16px;
+  width: 260px;
+  padding: 16px;
+}
+
+#map-panel-top {
+  top:16px; left:16px;
+  display:flex; gap:8px; flex-wrap:wrap;
+  padding:8px 12px;
+  border-radius:24px;
+}
+
+.map-chip {
+  font-size:11px; font-weight:600;
+  color:var(--text-2);
+  display:flex; align-items:center; gap:5px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TIMELINE / ACTIVITY
+═══════════════════════════════════════════════════════════════ */
+.timeline { display:flex; flex-direction:column; }
+
+.timeline-item {
+  display:flex;
+  gap:12px;
+  padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.timeline-item:last-child { border-bottom:none; }
+
+.tl-dot {
+  width:8px; height:8px;
+  border-radius:50%;
+  margin-top:4px;
+  flex-shrink:0;
+}
+
+.tl-body { flex:1; }
+.tl-title { font-size:12px; font-weight:500; margin-bottom:2px; }
+.tl-meta  { font-size:11px; color:var(--text-3); }
+
+/* ═══════════════════════════════════════════════════════════════
+   PROGRESS BAR
+═══════════════════════════════════════════════════════════════ */
+.progress-bar {
+  height:4px;
+  background:rgba(255,255,255,0.06);
+  border-radius:2px;
+  overflow:hidden;
+  margin:8px 0;
+}
+.progress-fill {
+  height:100%;
+  border-radius:2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EXPORT PANEL
+═══════════════════════════════════════════════════════════════ */
+.export-card {
+  display:flex; gap:16px; align-items:center;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  transition:all 0.2s;
+}
+.export-card:hover { border-color:var(--border2); }
+.export-icon { font-size:28px; width:50px; text-align:center; flex-shrink:0; }
+.export-info { flex:1; }
+.export-title { font-size:13px; font-weight:600; margin-bottom:3px; }
+.export-desc  { font-size:11px; color:var(--text-3); }
+
+/* ═══════════════════════════════════════════════════════════════
+   LOADING SPINNER
+═══════════════════════════════════════════════════════════════ */
+.spinner {
+  width:16px; height:16px;
+  border:2px solid rgba(255,255,255,0.2);
+  border-top-color:white;
+  border-radius:50%;
+  animation:spin 0.6s linear infinite;
+  flex-shrink:0;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+
+.loading-row { display:flex; align-items:center; gap:10px; color:var(--text-2); font-size:12px; padding:10px 0; }
+
+/* ═══════════════════════════════════════════════════════════════
+   SECTION HEADERS
+═══════════════════════════════════════════════════════════════ */
+.section-head {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:14px;
+}
+.section-title  { font-size:16px; font-weight:700; letter-spacing:-0.4px; }
+.section-sub    { font-size:11px; color:var(--text-3); margin-top:2px; }
+
+.tag {
+  display:inline-flex; align-items:center; gap:4px;
+  background:rgba(99,102,241,0.12);
+  border:1px solid rgba(99,102,241,0.2);
+  color:#a5b4fc;
+  font-size:10px; font-weight:700;
+  padding:3px 8px; border-radius:20px;
+  text-transform:uppercase; letter-spacing:0.5px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOOLTIP
+═══════════════════════════════════════════════════════════════ */
+#map-tooltip {
+  position:absolute;
+  pointer-events:none;
+  z-index:20;
+  background:rgba(8,12,24,0.95);
+  border:1px solid var(--border2);
+  border-radius:10px;
+  padding:10px 14px;
+  font-size:12px;
+  display:none;
+  max-width:200px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════════════════════════ */
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:2px; }
+::-webkit-scrollbar-thumb:hover { background:rgba(255,255,255,0.2); }
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE FIX
+═══════════════════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .grid-4 { grid-template-columns: repeat(2,1fr); }
+  .grid-3 { grid-template-columns: repeat(2,1fr); }
+  #sidebar { width: 60px; }
+  .logo-text, .nav-item span, .nav-section-label, .sidebar-footer .status-pill span { display:none; }
+  .nav-item { justify-content:center; }
+  .nav-icon { width:auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SIDEBAR
+═══════════════════════════════════════════════════════════════ -->
+<nav id="sidebar">
+  <div class="logo-wrap">
+    <div class="logo-hex">⬡</div>
+    <div class="logo-text">
+      <div class="logo-name">ClashScreen</div>
+      <div class="logo-tag">v0.3.0 · Infrastructure AI</div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <div class="nav-section-label">Main</div>
+    <div class="nav-item active" onclick="goTo('dashboard')">
+      <span class="nav-icon">◈</span><span>Dashboard</span>
+    </div>
+    <div class="nav-item" onclick="goTo('map3d')">
+      <span class="nav-icon">◉</span><span>3D Viewer</span>
+    </div>
+
+    <div class="nav-section-label">Analysis</div>
+    <div class="nav-item" onclick="goTo('clash')">
+      <span class="nav-icon">⚡</span><span>Clash Check</span>
+      <span class="nav-badge" id="nav-red-badge">7</span>
+    </div>
+    <div class="nav-item" onclick="goTo('documents')">
+      <span class="nav-icon">📄</span><span>Documents</span>
+    </div>
+    <div class="nav-item" onclick="goTo('vision')">
+      <span class="nav-icon">👁</span><span>AI Vision</span>
+    </div>
+
+    <div class="nav-section-label">Output</div>
+    <div class="nav-item" onclick="goTo('export')">
+      <span class="nav-icon">⬇</span><span>Export CAD</span>
+    </div>
+    <div class="nav-item" onclick="goTo('records')">
+      <span class="nav-icon">📋</span><span>Analysis Records</span>
+    </div>
+
+    <div class="nav-section-label">Location</div>
+    <div class="nav-item" onclick="openLocationModal()" style="background:rgba(99,102,241,0.08);border:1px solid rgba(99,102,241,0.15)">
+      <span class="nav-icon">🌍</span><span>New Location</span>
+    </div>
+
+  <div class="sidebar-footer">
+    <div class="status-pill">
+      <div class="pulse"></div>
+      <span id="api-status-text">Connecting...</span>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════
+     NEW LOCATION MODAL
+═══════════════════════════════════════════════════════════════ -->
+<div id="loc-modal-bg" onclick="closeLocationModal()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);z-index:300;align-items:center;justify-content:center">
+  <div onclick="event.stopPropagation()" style="background:#111827;border:1px solid rgba(255,255,255,0.12);border-radius:16px;padding:28px;width:540px;max-width:96vw;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,0.6)">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <div style="font-size:16px;font-weight:700;letter-spacing:-0.4px">🌍 Analyze New Location</div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:3px">Fetches live OSM buildings · Runs full clash check · Updates 3D viewer</div>
+      </div>
+      <button onclick="closeLocationModal()" style="background:rgba(255,255,255,0.06);border:1px solid var(--border);color:var(--text-2);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px">✕</button>
+    </div>
+
+    <!-- City name -->
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:8px">📍 Area / Neighbourhood Name</label>
+      <input id="loc-place" type="text" placeholder="e.g. Bandra West, Mumbai  OR  leave blank to use waypoints only"
+        style="width:100%;background:#1a2437;border:1px solid rgba(255,255,255,0.12);color:var(--text);border-radius:10px;padding:10px 14px;font-size:13px;font-family:'Inter',sans-serif;outline:none" />
+      <div style="font-size:10px;color:var(--text-3);margin-top:5px">OSM place name — constrains building fetch to this area (faster). Leave blank for auto-bbox from waypoints.</div>
+    </div>
+
+    <!-- Waypoints -->
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:8px">🛣 Corridor Waypoints (lng,lat per line)</label>
+      <textarea id="loc-waypoints" rows="6" placeholder="79.0760, 21.1720
+79.0790, 21.1690
+79.0820, 21.1660
+79.0850, 21.1620
+79.0880, 21.1570"
+        style="width:100%;background:#1a2437;border:1px solid rgba(255,255,255,0.12);color:var(--text);border-radius:10px;padding:10px 14px;font-size:12px;font-family:'JetBrains Mono',monospace;resize:vertical;outline:none"></textarea>
+      <div style="font-size:10px;color:var(--text-3);margin-top:5px">Paste from Google Maps: right-click any point → copy coordinates (swap to lng,lat order)</div>
+    </div>
+
+    <!-- Buffer + presets -->
+    <div style="display:flex;gap:12px;margin-bottom:16px;align-items:flex-end">
+      <div style="flex:1">
+        <label style="font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:8px">📐 Buffer (metres)</label>
+        <input id="loc-buffer" type="number" value="15" min="5" max="100" step="5"
+          style="width:100%;background:#1a2437;border:1px solid rgba(255,255,255,0.12);color:var(--text);border-radius:10px;padding:10px 14px;font-size:13px;font-family:'JetBrains Mono',monospace;outline:none" />
+      </div>
+      <div style="flex:2">
+        <label style="font-size:11px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:8px">Quick Presets</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button onclick="loadPreset('nagpur')" style="background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.25);color:#a5b4fc;border-radius:8px;padding:6px 10px;font-size:11px;cursor:pointer;font-weight:600">Nagpur Flyover</button>
+          <button onclick="loadPreset('bandra')" style="background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.25);color:#a5b4fc;border-radius:8px;padding:6px 10px;font-size:11px;cursor:pointer;font-weight:600">Bandra-Worli</button>
+          <button onclick="loadPreset('delhi')" style="background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.25);color:#a5b4fc;border-radius:8px;padding:6px 10px;font-size:11px;cursor:pointer;font-weight:600">Delhi Metro</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loc-error" style="display:none;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--red);margin-bottom:14px"></div>
+    <div id="loc-loading" style="display:none" class="loading-row"><div class="spinner"></div><span id="loc-status">Fetching OSM buildings... (15–60 sec)</span></div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <button onclick="closeLocationModal()" class="btn btn-ghost">Cancel</button>
+      <button onclick="runLocationAnalysis()" class="btn btn-primary" id="loc-run-btn">🌍 Fetch &amp; Analyze</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     MAIN
+═══════════════════════════════════════════════════════════════ -->
+<div id="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-sub" id="topbar-sub">Indora–Dighori Elevated Corridor · Nagpur, Maharashtra</div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="refreshAll()">↻ Refresh</button>
+      <button class="btn btn-primary" onclick="goTo('export')">⬇ Export DXF</button>
+    </div>
+  </div>
+
+  <div id="panels">
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         DASHBOARD
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="panel active" id="panel-dashboard">
+
+      <!-- Stat cards -->
+      <div class="grid-4">
+        <div class="stat-card" style="--accent-bar:linear-gradient(90deg,#6366f1,#8b5cf6)">
+          <div class="stat-icon">🏗</div>
+          <div class="stat-val" id="d-total">—</div>
+          <div class="stat-lbl">Structures Analyzed</div>
+          <div class="stat-delta delta-good">↑ All buildings in corridor</div>
+        </div>
+        <div class="stat-card" style="--accent-bar:linear-gradient(90deg,#ef4444,#f97316)">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-val" id="d-flagged" style="color:var(--red)">—</div>
+          <div class="stat-lbl">Flagged Conflicts</div>
+          <div class="stat-delta delta-bad" id="d-red-txt">—</div>
+        </div>
+        <div class="stat-card" style="--accent-bar:linear-gradient(90deg,#06b6d4,#3b82f6)">
+          <div class="stat-icon">📐</div>
+          <div class="stat-val">15m</div>
+          <div class="stat-lbl">Buffer Corridor</div>
+          <div class="stat-delta" style="color:var(--text-3)">Configurable (5–50m)</div>
+        </div>
+        <div class="stat-card" style="--accent-bar:linear-gradient(90deg,#22c55e,#06b6d4)">
+          <div class="stat-icon">🛰</div>
+          <div class="stat-val">AI</div>
+          <div class="stat-lbl">Vision Modules Active</div>
+          <div class="stat-delta delta-good">Height + Segment checks</div>
+        </div>
+      </div>
+
+      <!-- Risk breakdown + recent activity -->
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Risk Distribution</div>
+            <div class="tag">Live</div>
+          </div>
+          <div class="risk-bar-wrap" id="risk-bar"></div>
+          <div class="risk-rows" id="risk-rows"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">System Activity</div>
+            <span style="font-size:11px;color:var(--text-3)">Last 10 min</span>
+          </div>
+          <div class="timeline" id="activity-log">
+            <div class="loading-row"><div class="spinner"></div>Loading...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top conflicts preview -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Critical Conflicts — Red Zone</div>
+          <button class="btn btn-ghost" onclick="goTo('clash')" style="font-size:11px;padding:5px 10px">View All →</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Building ID</th>
+                <th>Risk</th>
+                <th>Distance to Corridor</th>
+                <th>Action Required</th>
+              </tr>
+            </thead>
+            <tbody id="dash-table-body">
+              <tr><td colspan="4" style="color:var(--text-3);text-align:center;padding:20px">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /dashboard -->
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         3D VIEWER
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="panel" id="panel-map3d">
+      <div id="map-container">
+        <div id="map"></div>
+
+        <div class="map-overlay" id="map-panel-top">
+          <div class="map-chip"><div class="pulse"></div> Live API</div>
+          <div class="map-chip" id="map-coord">Nagpur, MH</div>
+          <div class="map-chip" id="map-pitch-chip">Pitch 55°</div>
+        </div>
+
+        <div class="map-overlay" id="map-panel-right">
+          <div style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px">Legend</div>
+          <div class="risk-rows" id="map-legend"></div>
+          <div style="height:12px"></div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="btn btn-ghost" onclick="resetMapView()" style="font-size:11px">⟳ Reset Camera</button>
+            <button class="btn btn-ghost" onclick="toggleMapStyle()" style="font-size:11px" id="btn-toggle-style">🗺 Toggle Satellite</button>
+            <button class="btn btn-primary" style="font-size:11px" onclick="goTo('export')">⬇ Export DXF</button>
+          </div>
+        </div>
+
+        <div id="map-tooltip">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-3);margin-bottom:4px" id="tt-id"></div>
+          <div style="font-weight:700;font-size:13px" id="tt-risk"></div>
+          <div style="color:var(--text-2);font-size:11px;margin-top:2px" id="tt-dist"></div>
+        </div>
+      </div>
+    </div><!-- /3d -->
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         CLASH CHECK
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="panel" id="panel-clash">
+      <div class="section-head">
+        <div>
+          <div class="section-title">Clash Detection Results</div>
+          <div class="section-sub">Shapely 2D spatial analysis · EPSG:32643 UTM projection</div>
+        </div>
+        <button class="btn btn-primary" onclick="runClashCheck()" id="clash-btn">⚡ Re-run Check</button>
+      </div>
+
+      <!-- Summary chips -->
+      <div class="grid-4" id="clash-summary" style="margin-bottom:16px"></div>
+
+      <!-- Full results table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">All Buildings — Risk Sorted</div>
+          <div style="display:flex;gap:8px">
+            <select id="risk-filter" onchange="filterTable()" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer">
+              <option value="all">All Risks</option>
+              <option value="red">Red Only</option>
+              <option value="orange">Orange Only</option>
+              <option value="yellow">Yellow Only</option>
+              <option value="green">Green Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Building ID</th>
+                <th>Risk Level</th>
+                <th>Distance (m)</th>
+                <th>Overlap Area</th>
+                <th>Confidence</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="clash-table-body">
+              <tr><td colspan="7" style="color:var(--text-3);text-align:center;padding:24px">Loading clash data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div><!-- /clash -->
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         DOCUMENTS
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="panel" id="panel-documents">
+      <div class="section-head">
+        <div>
+          <div class="section-title">Document Intelligence</div>
+          <div class="section-sub">Upload tender PDFs · Gemini 2.5-flash extracts alignment parameters</div>
+        </div>
+        <div class="tag">Gemini 2.5 Flash</div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-title" style="margin-bottom:12px">Upload Project Document</div>
+            <div class="upload-zone" id="doc-upload-zone">
+              <input type="file" accept=".pdf" onchange="uploadDocument(this.files[0])" />
+              <div class="upload-icon">📄</div>
+              <div class="upload-title">Drop PDF Here</div>
+              <div class="upload-sub">Tender documents, project briefs, DPRs</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="margin-bottom:10px">What Gets Extracted</div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <div class="result-row"><span class="result-key">📍 Alignment Points</span><span style="font-size:11px;color:var(--text-3)">Lat/lng coordinate pairs</span></div>
+              <div class="result-row"><span class="result-key">📐 Corridor Width</span><span style="font-size:11px;color:var(--text-3)">In metres</span></div>
+              <div class="result-row"><span class="result-key">↕ Height Clearance</span><span style="font-size:11px;color:var(--text-3)">Minimum clearance (m)</span></div>
+              <div class="result-row"><span class="result-key">🏗 Structure Type</span><span style="font-size:11px;color:var(--text-3)">Flyover, metro, pipeline etc.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div id="doc-loading" style="display:none" class="card">
+            <div class="loading-row"><div class="spinner"></div>Analyzing document with Gemini Vision...</div>
+            <div class="progress-bar"><div class="progress-fill" id="doc-progress" style="width:0%"></div></div>
+          </div>
+
+          <div id="doc-result" class="result-box">
+            <div class="card-title" style="margin-bottom:12px">Extracted Parameters</div>
+            <div id="doc-result-rows"></div>
+            <div style="margin-top:14px">
+              <div class="card-title" style="margin-bottom:8px;font-size:10px">Alignment Points Found</div>
+              <pre id="doc-coords" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-2);background:var(--bg);border-radius:6px;padding:10px;overflow-x:auto;white-space:pre-wrap;border:1px solid var(--border)"></pre>
+            </div>
+          </div>
+
+          <!-- DB History — replaces blank placeholder -->
+          <div class="card" id="doc-placeholder">
+            <div class="card-header">
+              <div class="card-title">Analysis History</div>
+              <span id="db-stats-badge" style="font-size:10px;color:var(--text-3)">Loading...</span>
+            </div>
+            <div id="doc-history-list" style="display:flex;flex-direction:column;gap:6px"></div>
+            <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+              <div class="card-title" style="margin-bottom:8px">Recent Clash Runs</div>
+              <div id="clash-history-list" style="display:flex;flex-direction:column;gap:6px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /documents -->
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         AI VISION
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="panel" id="panel-vision">
+      <!-- Architecture banner -->
+      <div style="background:rgba(99,102,241,0.07);border:1px solid rgba(99,102,241,0.18);border-radius:10px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;gap:12px">
+        <span style="font-size:20px">🛡️</span>
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#a5b4fc;margin-bottom:2px">Cloud-primary · Local fallback architecture</div>
+          <div style="font-size:11px;color:var(--text-3)">Gemini Vision runs in the cloud. If the API is unavailable (e.g. poor hackathon wi-fi or quota limit), the system automatically switches to a local ONNX/YOLOv8 model — <strong style="color:var(--text-2)">zero downtime, zero manual intervention</strong>.</div>
+        </div>
+      </div>
+      <div class="section-head">
+        <div>
+          <div class="section-title">AI Vision Modules</div>
+          <div class="section-sub">Computer vision checks powered by Gemini 2.5-flash · Local ONNX/YOLO fallback</div>
+        </div>
+        <div class="tag">Gemini Vision</div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Phase 8: Height Check -->
+        <div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Phase 8 · Height Freshness</div>
+                <div style="font-size:10px;color:var(--text-3);margin-top:2px">Detect stale building height records</div>
+              </div>
+              <div class="tag" style="font-size:9px">Depth-Anything fallback</div>
+            </div>
+
+            <div style="margin-bottom:12px">
+              <label style="font-size:11px;color:var(--text-2);font-weight:500;display:block;margin-bottom:6px">Recorded height in municipal records (m)</label>
+              <input type="number" id="recorded-height" value="10" min="1" max="200" step="0.5"
+                style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);border-radius:8px;padding:8px 12px;font-size:13px;width:100%;font-family:'JetBrains Mono',monospace" />
+            </div>
+
+            <div class="upload-zone" style="padding:22px">
+              <input type="file" accept="image/*" onchange="runHeightCheck(this.files[0])" />
+              <div class="upload-icon" style="font-size:24px;margin-bottom:8px">📷</div>
+              <div class="upload-title" style="font-size:12px">Upload Street Photo</div>
+              <div class="upload-sub" style="font-size:11px">JPG/PNG · Any phone camera quality</div>
+            </div>
+
+            <div id="height-loading" style="display:none;margin-top:10px">
+              <div class="loading-row"><div class="spinner"></div>Gemini Vision analyzing...</div>
+            </div>
+          </div>
+
+          <div class="result-box" id="height-result">
+            <div class="card-title" style="margin-bottom:10px">Height Analysis Result</div>
+            <div id="height-result-rows"></div>
+          </div>
+        </div>
+
+        <!-- Phase 9: Unregistered Structures -->
+        <div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Phase 9 · Unregistered Structures</div>
+                <div style="font-size:10px;color:var(--text-3);margin-top:2px">Compare satellite count vs OSM records</div>
+              </div>
+              <div class="tag" style="font-size:9px">YOLOv8 fallback</div>
+            </div>
+
+            <div class="upload-zone" style="padding:22px">
+              <input type="file" accept="image/*" onchange="runSegmentCheck(this.files[0])" />
+              <div class="upload-icon" style="font-size:24px;margin-bottom:8px">🛰</div>
+              <div class="upload-title" style="font-size:12px">Upload Satellite / Aerial Image</div>
+              <div class="upload-sub" style="font-size:11px">Google Earth screenshot or overhead photo</div>
+            </div>
+
+            <div id="seg-loading" style="display:none;margin-top:10px">
+              <div class="loading-row"><div class="spinner"></div>Counting structures with Gemini Vision...</div>
+            </div>
+          </div>
+
+          <div class="result-box" id="seg-result">
+            <div class="card-title" style="margin-bottom:10px">Structure Detection Result</div>
+            <div id="seg-result-rows"></div>
+            <div id="seg-notes" style="margin-top:12px;padding:10px;background:var(--bg);border-radius:8px;font-size:11px;color:var(--text-2);border:1px solid var(--border)"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Explainer -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">How the AI Vision Pipeline Works</div>
+        </div>
+        <div class="grid-3" style="margin:0">
+          <div style="text-align:center;padding:12px">
+            <div style="font-size:28px;margin-bottom:8px">📷</div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px">1. Upload Image</div>
+            <div style="font-size:11px;color:var(--text-3)">Street photo or satellite view — any camera quality</div>
+          </div>
+          <div style="text-align:center;padding:12px;border-left:1px solid var(--border);border-right:1px solid var(--border)">
+            <div style="font-size:28px;margin-bottom:8px">🧠</div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px">2. Gemini Vision Analyzes</div>
+            <div style="font-size:11px;color:var(--text-3)">Estimates floors, flags informal structures, counts buildings</div>
+          </div>
+          <div style="text-align:center;padding:12px">
+            <div style="font-size:28px;margin-bottom:8px">🚩</div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px">3. Mismatch Flagged</div>
+            <div style="font-size:11px;color:var(--text-3)">If record differs &gt;3m or count differs — confidence drops</div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /vision -->
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         EXPORT
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="panel" id="panel-export">
+      <div class="section-head">
+        <div>
+          <div class="section-title">Export & Integration</div>
+          <div class="section-sub">Hand off clash results to surveyor tools and CAD workflows</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px">
+        <div class="export-card">
+          <div class="export-icon">📐</div>
+          <div class="export-info">
+            <div class="export-title">AutoCAD DXF Report</div>
+            <div class="export-desc">Multi-layer DXF — clash footprints + alignment corridor + annotations. Opens in AutoCAD, BricsCAD, FreeCAD.</div>
+          </div>
+          <button class="btn btn-primary" onclick="downloadDXF()" id="dxf-btn">⬇ Download</button>
+        </div>
+
+        <div class="export-card">
+          <div class="export-icon">🗺</div>
+          <div class="export-info">
+            <div class="export-title">GeoJSON Export</div>
+            <div class="export-desc">Raw building + risk data as GeoJSON. Import into QGIS, ArcGIS, or any GIS tool.</div>
+          </div>
+          <button class="btn btn-ghost" onclick="downloadGeoJSON()">⬇ Download</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="export-card">
+          <div class="export-icon">📊</div>
+          <div class="export-info">
+            <div class="export-title">JSON Report</div>
+            <div class="export-desc">Structured JSON with all risk data — integrate with ERP, dashboards, or notification systems.</div>
+          </div>
+          <button class="btn btn-ghost" onclick="downloadJSON()">⬇ Download</button>
+        </div>
+
+        <div class="export-card">
+          <div class="export-icon">📋</div>
+          <div class="export-info">
+            <div class="export-title">CSV Summary</div>
+            <div class="export-desc">Spreadsheet-ready clash report with building IDs, distances, risk levels.</div>
+          </div>
+          <button class="btn btn-ghost" onclick="downloadCSV()">⬇ Download</button>
+        </div>
+      </div>
+
+      <!-- DXF layer preview -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">DXF Layer Structure</div>
+          <span style="font-size:11px;color:var(--text-3)">AutoCAD-compatible layering</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="result-row">
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--red);display:inline-block"></span>
+              <span class="result-key mono">CLASH_RED</span>
+            </span>
+            <span class="result-key">Direct overlap buildings — full 3D extrusion + annotations</span>
+          </div>
+          <div class="result-row">
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--orange);display:inline-block"></span>
+              <span class="result-key mono">CLASH_ORANGE</span>
+            </span>
+            <span class="result-key">Near-miss buildings — footprint + vertical markers</span>
+          </div>
+          <div class="result-row">
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--yellow);display:inline-block"></span>
+              <span class="result-key mono">CLASH_YELLOW</span>
+            </span>
+            <span class="result-key">Warning zone — footprint only</span>
+          </div>
+          <div class="result-row">
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--cyan);display:inline-block"></span>
+              <span class="result-key mono">ALIGNMENT</span>
+            </span>
+            <span class="result-key">Flyover centreline — ground + elevated at 6m</span>
+          </div>
+          <div class="result-row">
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="width:12px;height:12px;border-radius:3px;background:var(--blue);display:inline-block"></span>
+              <span class="result-key mono">BUFFER_ZONE</span>
+            </span>
+            <span class="result-key">15m corridor boundary — closed polyline</span>
+          </div>
+          <div class="result-row">
+            <span style="display:flex;align-items:center;gap:8px">
+              <span style="width:12px;height:12px;border-radius:3px;background:#fff;display:inline-block"></span>
+              <span class="result-key mono">ANNOTATIONS</span>
+            </span>
+            <span class="result-key">Text labels — building ID + distance + project metadata</span>
+          </div>
+        </div>
+      </div>
+    </div><!-- /export -->
+
+    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+         ANALYSIS RECORDS
+    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+    <div class="panel" id="panel-records">
+      <div class="section-head">
+        <div>
+          <div class="section-title">Analysis Records</div>
+          <div class="section-sub">Full audit trail — every document, every clash run, every AI decision explained</div>
+        </div>
+        <button class="btn btn-ghost" onclick="loadRecords()" style="font-size:11px">↻ Refresh</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:300px 1fr;gap:16px;height:calc(100vh - 180px)">
+
+        <!-- Left: record list -->
+        <div style="display:flex;flex-direction:column;gap:0;overflow-y:auto;border:1px solid var(--border);border-radius:12px">
+          <!-- Tabs -->
+          <div style="display:flex;border-bottom:1px solid var(--border)">
+            <button id="rec-tab-clash" onclick="switchRecTab('clash')" style="flex:1;padding:10px;font-size:11px;font-weight:600;background:rgba(99,102,241,0.12);color:#a5b4fc;border:none;border-right:1px solid var(--border);cursor:pointer;border-radius:12px 0 0 0">⚡ Clash Runs</button>
+            <button id="rec-tab-docs" onclick="switchRecTab('docs')" style="flex:1;padding:10px;font-size:11px;font-weight:600;background:transparent;color:var(--text-3);border:none;cursor:pointer;border-radius:0 12px 0 0">📄 Documents</button>
+          </div>
+          <div id="rec-list" style="flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px">
+            <div style="color:var(--text-3);font-size:12px;padding:20px;text-align:center">Loading records...</div>
+          </div>
+        </div>
+
+        <!-- Right: case file detail -->
+        <div id="rec-detail" style="overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:20px">
+          <div style="text-align:center;padding:60px 20px;color:var(--text-3)">
+            <div style="font-size:36px;margin-bottom:12px">📋</div>
+            <div style="font-size:13px;font-weight:500;margin-bottom:6px">Select a record</div>
+            <div style="font-size:11px">Click any item on the left to view the full analysis case file</div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /records -->
+
+  </div><!-- /panels -->
+</div><!-- /main -->
+
+<!-- ═══════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════════ -->
+<script>
+const API = 'http://localhost:8000';
+let clashData = null;
+let sceneData = null;
+let map = null, deckOverlay = null;
+let mapInitialized = false;
+
+const RISK_META = {
+  red:    { label:'Direct Overlap',  color:'#ef4444', chip:'chip-red',    action:'Resurvey Required' },
+  orange: { label:'Near Miss <2m',   color:'#f97316', chip:'chip-orange', action:'Verify Clearance' },
+  yellow: { label:'Warning Zone',    color:'#eab308', chip:'chip-yellow', action:'Monitor' },
+  green:  { label:'Clear',           color:'#22c55e', chip:'chip-green',  action:'No Action' },
+};
+
+// ── Navigation ──────────────────────────────────────────────────────────────
+const titles = {
+  dashboard: ['Dashboard', 'Indora–Dighori Elevated Corridor · Nagpur, Maharashtra'],
+  map3d:     ['3D Clash Viewer', 'Interactive spatial analysis · MapLibre GL + deck.gl'],
+  clash:     ['Clash Detection', 'Shapely geometry engine · EPSG:32643 UTM'],
+  documents: ['Document Intelligence', 'Gemini 2.5-flash PDF analysis'],
+  vision:    ['AI Vision Modules', 'Height freshness + unregistered structure detection'],
+  export:    ['Export & Integration', 'DXF · GeoJSON · JSON · CSV'],
+  records:   ['Analysis Records', 'Full audit trail · per-building reasoning · document history'],
+};
+
+function goTo(page) {
+  const panelId = { dashboard:'panel-dashboard', map3d:'panel-map3d', clash:'panel-clash', documents:'panel-documents', vision:'panel-vision', export:'panel-export', records:'panel-records' }[page];
+  if (!panelId) return;
+
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(panelId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(page)) n.classList.add('active');
+  });
+  const [t, s] = titles[page] || ['ClashScreen', ''];
+  document.getElementById('topbar-title').textContent = t;
+  document.getElementById('topbar-sub').textContent = s;
+
+  if (page === 'map3d') {
+    requestAnimationFrame(() => {
+      setTimeout(() => { initMap(); if (map) map.resize(); }, 50);
+    });
+  }
+  if (page === 'documents') loadDocHistory();
+  if (page === 'records')   loadRecords();
+}
+
+// ── Location Modal ──────────────────────────────────────────────────────────
+const PRESETS = {
+  nagpur: {
+    place: '',
+    waypoints: '79.0883, 21.1862\n79.0861, 21.1787\n79.0843, 21.1710\n79.0828, 21.1627\n79.0815, 21.1572\n79.0800, 21.1514\n79.0779, 21.1420',
+    buffer: 15,
+  },
+  bandra: {
+    place: 'Bandra West, Mumbai',
+    waypoints: '72.8258, 19.0596\n72.8240, 19.0550\n72.8220, 19.0500\n72.8200, 19.0450\n72.8180, 19.0400',
+    buffer: 20,
+  },
+  delhi: {
+    place: 'Connaught Place, New Delhi',
+    waypoints: '77.2090, 28.6328\n77.2120, 28.6290\n77.2160, 28.6260\n77.2200, 28.6230\n77.2240, 28.6200',
+    buffer: 12,
+  },
+};
+
+function openLocationModal() {
+  const el = document.getElementById('loc-modal-bg');
+  el.style.display = 'flex';
+  document.getElementById('loc-error').style.display = 'none';
+  document.getElementById('loc-loading').style.display = 'none';
+}
+
+function closeLocationModal() {
+  document.getElementById('loc-modal-bg').style.display = 'none';
+}
+
+function loadPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return;
+  document.getElementById('loc-place').value    = p.place;
+  document.getElementById('loc-waypoints').value = p.waypoints;
+  document.getElementById('loc-buffer').value   = p.buffer;
+}
+
+async function runLocationAnalysis() {
+  const btn       = document.getElementById('loc-run-btn');
+  const errEl     = document.getElementById('loc-error');
+  const loadEl    = document.getElementById('loc-loading');
+  const statusEl  = document.getElementById('loc-status');
+
+  // Parse waypoints
+  const raw = document.getElementById('loc-waypoints').value.trim();
+  if (!raw) { errEl.textContent = 'Please enter at least 2 waypoints.'; errEl.style.display='block'; return; }
+
+  const waypoints = raw.split('\n').map(line => {
+    const parts = line.split(',').map(s => parseFloat(s.trim()));
+    return parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1]) ? parts : null;
+  }).filter(Boolean);
+
+  if (waypoints.length < 2) {
+    errEl.textContent = 'Need at least 2 valid waypoints (lng, lat per line).';
+    errEl.style.display = 'block'; return;
+  }
+
+  const place  = document.getElementById('loc-place').value.trim() || null;
+  const buffer = parseFloat(document.getElementById('loc-buffer').value) || 15;
+
+  errEl.style.display   = 'none';
+  loadEl.style.display  = 'flex';
+  btn.disabled          = true;
+  btn.textContent       = '⏳ Analyzing...';
+  statusEl.textContent  = 'Fetching OSM buildings... (may take 15–60 sec)';
+
+  try {
+    const body = { waypoints, buffer_m: buffer };
+    if (place) body.place_name = place;
+
+    statusEl.textContent = 'Running clash detection on fetched buildings...';
+    const result = await api('/api/analyze-location', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    // Update global scene data + clash data
+    sceneData  = result;
+    clashData  = { summary: result.summary, results: result.results };
+
+    // Refresh all panels
+    renderDashboard(clashData);
+    renderClashPanel(clashData);
+
+    // Update topbar subtitle
+    document.getElementById('topbar-sub').textContent =
+      `${result.place_name} · ${result.buildings_fetched} buildings · ${result.buffer_m}m buffer`;
+
+    // Reset + re-render 3D map at new location
+    mapInitialized = false;
+    if (map) { map.remove(); map = null; deckOverlay = null; }
+
+    closeLocationModal();
+    goTo('map3d');
+
+  } catch(e) {
+    errEl.textContent = `Analysis failed: ${e.message}`;
+    errEl.style.display = 'block';
+  } finally {
+    loadEl.style.display = 'none';
+    btn.disabled         = false;
+    btn.textContent      = '🌍 Fetch & Analyze';
+  }
+}
+
+// ── Document History ─────────────────────────────────────────────────────────
+async function loadDocHistory() {
+  try {
+    const h = await api('/api/history', {method:'GET'});
+
+    // Stats badge
+    const s = h.db_stats || {};
+    document.getElementById('db-stats-badge').textContent =
+      `${s.documents||0} docs · ${s.clash_runs||0} clash runs · ${s.vision_checks||0} vision checks`;
+
+    // Documents list
+    const docList = document.getElementById('doc-history-list');
+    docList.innerHTML = (h.documents||[]).length
+      ? (h.documents||[]).map(d => `
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border)">
+            <span style="font-size:16px">📄</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.filename}</div>
+              <div style="font-size:10px;color:var(--text-3)">${d.uploaded_at} · ${d.provider||'—'}</div>
+            </div>
+            <button onclick="reloadDoc(${d.id})" style="background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.25);color:#a5b4fc;border-radius:6px;padding:4px 10px;font-size:10px;cursor:pointer;white-space:nowrap">View</button>
+          </div>`).join('')
+      : '<div style="color:var(--text-3);font-size:12px;padding:12px 0">No documents yet — upload a PDF above.</div>';
+
+    // Clash runs list
+    const clashList = document.getElementById('clash-history-list');
+    clashList.innerHTML = (h.clash_runs||[]).length
+      ? (h.clash_runs||[]).map(r => `
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border)">
+            <span style="font-size:16px">⚡</span>
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:500">${r.location_name}</div>
+              <div style="font-size:10px;color:var(--text-3)">${r.run_at} · ${r.total} bldgs · <span style="color:var(--red)">${r.flagged} flagged</span></div>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-2)">${r.buffer_m}m</span>
+          </div>`).join('')
+      : '<div style="color:var(--text-3);font-size:12px;padding:8px 0">No clash runs yet — click Refresh on Dashboard.</div>';
+
+  } catch(e) {
+    document.getElementById('db-stats-badge').textContent = 'DB offline';
+  }
+}
+
+async function reloadDoc(docId) {
+  try {
+    const d = await api(`/api/history/document/${docId}`, {method:'GET'});
+    if (d.parsed) showDocResult(d.parsed);
+  } catch(e) { alert('Could not load document: ' + e.message); }
+}
+
+// ── Analysis Records ─────────────────────────────────────────────────────────
+let _recData = null;       // cached history response
+let _recTab  = 'clash';    // current tab
+
+async function loadRecords() {
+  try {
+    _recData = await api('/api/history', {method:'GET'});
+    renderRecList();
+  } catch(e) {
+    document.getElementById('rec-list').innerHTML =
+      `<div style="color:var(--red);font-size:12px;padding:16px">Could not load records: ${e.message}</div>`;
+  }
+}
+
+function switchRecTab(tab) {
+  _recTab = tab;
+  const tabClash = document.getElementById('rec-tab-clash');
+  const tabDocs  = document.getElementById('rec-tab-docs');
+  const active   = 'background:rgba(99,102,241,0.12);color:#a5b4fc;';
+  const inactive = 'background:transparent;color:var(--text-3);';
+  tabClash.style.cssText += tab==='clash' ? active : inactive;
+  tabDocs.style.cssText  += tab==='docs'  ? active : inactive;
+  renderRecList();
+}
+
+function renderRecList() {
+  const list = document.getElementById('rec-list');
+  if (!_recData) { loadRecords(); return; }
+
+  if (_recTab === 'clash') {
+    const runs = _recData.clash_runs || [];
+    list.innerHTML = runs.length ? runs.map(r => `
+      <div onclick="openClashRecord(${r.id})" style="padding:10px 12px;border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
+        <div style="font-size:12px;font-weight:600;margin-bottom:4px">⚡ ${r.location_name}</div>
+        <div style="font-size:10px;color:var(--text-3);margin-bottom:6px">${r.run_at}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <span style="font-size:10px;background:rgba(239,68,68,0.12);color:var(--red);border-radius:4px;padding:2px 6px">${r.flagged} flagged</span>
+          <span style="font-size:10px;background:rgba(255,255,255,0.06);color:var(--text-2);border-radius:4px;padding:2px 6px">${r.total} buildings</span>
+          <span style="font-size:10px;background:rgba(255,255,255,0.06);color:var(--text-2);border-radius:4px;padding:2px 6px">${r.buffer_m}m buffer</span>
+        </div>
+      </div>`) .join('')
+    : '<div style="color:var(--text-3);font-size:12px;padding:20px;text-align:center">No clash runs yet — run a clash check first.</div>';
+
+  } else {
+    const docs = _recData.documents || [];
+    list.innerHTML = docs.length ? docs.map(d => `
+      <div onclick="openDocRecord(${d.id})" style="padding:10px 12px;border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='transparent'">
+        <div style="font-size:12px;font-weight:600;margin-bottom:4px">📄 ${d.filename}</div>
+        <div style="font-size:10px;color:var(--text-3);margin-bottom:4px">${d.uploaded_at}</div>
+        <span style="font-size:10px;background:rgba(99,102,241,0.12);color:#a5b4fc;border-radius:4px;padding:2px 6px">${d.provider || 'unknown'}</span>
+      </div>`).join('')
+    : '<div style="color:var(--text-3);font-size:12px;padding:20px;text-align:center">No documents yet — upload a PDF.</div>';
+  }
+}
+
+// mini-map state
+let _miniMap   = null;
+let _centroids = {};   // buildingId -> [lng, lat]
+
+async function openClashRecord(runId) {
+  const detail = document.getElementById('rec-detail');
+  detail.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-3)"><div class="spinner" style="margin:0 auto"></div><div style="margin-top:12px;font-size:12px">Loading case file...</div></div>';
+
+  // Destroy previous mini-map
+  if (_miniMap) { _miniMap.remove(); _miniMap = null; _centroids = {}; }
+
+  try {
+    // Fetch clash record + scene geometry in parallel
+    const [run, scene] = await Promise.all([
+      api(`/api/history/clash/${runId}`, {method:'GET'}),
+      api('/api/scene-data', {method:'POST'}).catch(() => null),
+    ]);
+
+    detail.innerHTML = renderClashCaseFile(run);
+
+    // Init mini map after DOM settles
+    requestAnimationFrame(() => {
+      setTimeout(() => initMiniMap(run.results || [], scene), 60);
+    });
+
+  } catch(e) {
+    detail.innerHTML = `<div style="color:var(--red);padding:20px">Error loading record: ${e.message}</div>`;
+  }
+}
+
+// ── Mini 3D Map ───────────────────────────────────────────────────────────────
+function _bboxCentroid(coords) {
+  // Flatten nested coordinate arrays and return [avgLng, avgLat]
+  const flat = [];
+  const walk = (a) => { if (typeof a[0] === 'number') { flat.push(a); } else { a.forEach(walk); } };
+  walk(coords);
+  if (!flat.length) return null;
+  const lng = flat.reduce((s,p) => s + p[0], 0) / flat.length;
+  const lat = flat.reduce((s,p) => s + p[1], 0) / flat.length;
+  return [lng, lat];
+}
+
+function initMiniMap(results, scene) {
+  const container = document.getElementById('mini-map');
+  if (!container) return;
+
+  const RISK_HEX = { red:'#ef4444', orange:'#f97316', yellow:'#eab308', green:'#22c55e' };
+
+  // Build risk lookup by building_id
+  const riskLookup = {};
+  results.forEach(r => { riskLookup[String(r.building_id)] = r.risk; });
+
+  // Default centre — use scene.centre or fall back
+  const centre = (scene && scene.centre) ? scene.centre : [79.0825, 21.164];
+
+  _miniMap = new maplibregl.Map({
+    container: 'mini-map',
+    style: {
+      version: 8,
+      sources: { carto: { type:'raster', tiles:['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'], tileSize:256, attribution:'© CARTO © OSM' } },
+      layers: [{ id:'bg', type:'raster', source:'carto' }],
+    },
+    center: centre, zoom: 15, pitch: 52, bearing: -25, antialias: true,
+  });
+
+  _miniMap.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+
+  _miniMap.on('load', () => {
+    // ── Buildings layer ───────────────────────────────────────────────────────
+    const bFeatures = scene?.buildings_geojson?.features || [];
+    if (bFeatures.length) {
+      const colored = {
+        type: 'FeatureCollection',
+        features: bFeatures.map(f => {
+          const bid = String(f.properties?.osmid || '');
+          const risk = riskLookup[bid] || f.properties?.risk || 'green';
+          const centroid = _bboxCentroid(f.geometry.coordinates);
+          if (centroid && bid) _centroids[bid] = centroid;
+          return {
+            ...f,
+            properties: {
+              ...f.properties,
+              _risk_color: RISK_HEX[risk],
+              _height: Math.max(f.properties?.height || 0, f.properties?.levels ? f.properties.levels * 3.2 : 10),
+            },
+          };
+        }),
+      };
+
+      _miniMap.addSource('mini-buildings', { type:'geojson', data: colored });
+      _miniMap.addLayer({
+        id: 'mini-buildings-3d',
+        type: 'fill-extrusion',
+        source: 'mini-buildings',
+        paint: {
+          'fill-extrusion-color':   ['get', '_risk_color'],
+          'fill-extrusion-height':  ['get', '_height'],
+          'fill-extrusion-base':    0,
+          'fill-extrusion-opacity': 0.88,
+        },
+      });
+    }
+
+    // ── Alignment line ────────────────────────────────────────────────────────
+    const alignSrc = scene?.alignment_geojson || null;
+    if (alignSrc) {
+      _miniMap.addSource('mini-alignment', { type:'geojson', data: alignSrc });
+      _miniMap.addLayer({ id:'mini-align-line', type:'line', source:'mini-alignment',
+        paint:{ 'line-color':'#06b6d4', 'line-width':3, 'line-opacity':0.9 } });
+    }
+
+    // ── Buffer zone (corridor) ────────────────────────────────────────────────
+    const bufSrc = scene?.buffer_polygon || null;
+    if (bufSrc) {
+      _miniMap.addSource('mini-buffer', { type:'geojson', data: bufSrc });
+      _miniMap.addLayer({ id:'mini-buffer-fill', type:'fill', source:'mini-buffer',
+        paint:{ 'fill-color':'#06b6d4', 'fill-opacity':0.08 } });
+      _miniMap.addLayer({ id:'mini-buffer-line', type:'line', source:'mini-buffer',
+        paint:{ 'line-color':'#06b6d4', 'line-width':1.5, 'line-dasharray':[4,3] } });
+    }
+
+    // ── Interaction: Click building to scroll to report ───────────────────────
+    _miniMap.on('click', 'mini-buildings-3d', (e) => {
+      if (!e.features.length) return;
+      const bid = e.features[0].properties.osmid;
+      const card = document.getElementById('bldg-card-' + bid);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.style.boxShadow = '0 0 0 2px var(--accent)';
+        setTimeout(() => card.style.boxShadow = 'none', 2000);
+      }
+    });
+    _miniMap.on('mouseenter', 'mini-buildings-3d', () => { _miniMap.getCanvas().style.cursor = 'pointer'; });
+    _miniMap.on('mouseleave', 'mini-buildings-3d', () => { _miniMap.getCanvas().style.cursor = ''; });
+  });
+}
+
+function focusBuilding(buildingId) {
+  if (!_miniMap) return;
+  const c = _centroids[String(buildingId)];
+  if (c) {
+    _miniMap.flyTo({ center: c, zoom: 17.5, pitch: 62, bearing: _miniMap.getBearing() + 30, duration: 900, essential: true });
+  }
+}
+
+async function openDocRecord(docId) {
+  const detail = document.getElementById('rec-detail');
+  detail.innerHTML = '<div style="padding:40px;text-align:center;color:var(--text-3)"><div class="spinner" style="margin:0 auto"></div></div>';
+  try {
+    const doc = await api(`/api/history/document/${docId}`, {method:'GET'});
+    detail.innerHTML = renderDocCaseFile(doc);
+  } catch(e) {
+    detail.innerHTML = `<div style="color:var(--red);padding:20px">Error loading record: ${e.message}</div>`;
+  }
+}
+
+// ── Reasoning engine ─────────────────────────────────────────────────────────
+function generateReasoning(r) {
+  const risk = r.risk;
+  const dist  = r.distance_m ?? 0;
+  const area  = r.overlap_area_m2 ?? 0;
+  const conf  = r.confidence || 'medium';
+
+  const confNote = conf === 'low'
+    ? ' ⚠️ Data confidence is LOW — OSM record age unknown. Field resurvey strongly recommended before any decisions.'
+    : conf === 'medium'
+    ? ' Data source: OSM (freshness uncertain — treat as indicative, verify on site).'
+    : ' Data source verified with known timestamp.';
+
+  if (risk === 'red') {
+    return {
+      headline: '🔴 DIRECT PHYSICAL CONFLICT',
+      body: `This building\'s footprint physically overlaps the proposed corridor buffer zone by ${area > 0 ? area.toFixed(1)+'m²' : 'an unquantified area'} of floor space. Distance to corridor edge: 0 m (inside zone). This is a hard conflict — the structure sits where the alignment needs to go.${confNote}`,
+      action: 'Required action: Full certified land survey. This building is a candidate for acquisition, partial demolition, or alignment redesign. Cannot proceed to construction without resolution.',
+    };
+  } else if (risk === 'orange') {
+    return {
+      headline: '🟠 WITHIN STRUCTURAL SAFETY MARGIN',
+      body: `Building edge is ${dist.toFixed(2)}m from the corridor boundary — inside the 5m structural safety margin. Not a direct overlap, but vibration, excavation loads, and construction traffic from this corridor will directly affect this structure.${confNote}`,
+      action: 'Required action: Structural assessment by licensed engineer before construction commences. Monitor for settlement during piling/foundation work.',
+    };
+  } else if (risk === 'yellow') {
+    return {
+      headline: '🟡 WITHIN MONITORING ZONE',
+      body: `Building edge is ${dist.toFixed(2)}m from the corridor boundary — within the 15m monitoring band. No immediate structural risk, but this building will be affected by dust, noise, vibration, and potential ground movement during construction.${confNote}`,
+      action: 'Recommended action: Pre-construction condition survey (photograph and document existing cracks, settlement). Issue construction notification to residents/owners.',
+    };
+  } else {
+    return {
+      headline: '🟢 CLEAR',
+      body: `Building edge is ${dist.toFixed(2)}m from the corridor boundary — beyond all buffer and safety thresholds. No conflict detected in available data.${confNote}`,
+      action: 'No immediate action required. Recheck if alignment is modified.',
+    };
+  }
+}
+
+// ── Case file renderers ───────────────────────────────────────────────────────
+function renderClashCaseFile(run) {
+  const s = run.stats || {};
+  const results = run.results || [];
+  const byRisk = s.by_risk || {};
+
+  const riskColor = {'red':'var(--red)','orange':'var(--orange)','yellow':'var(--yellow)','green':'var(--green)'};
+  const riskBg    = {'red':'rgba(239,68,68,0.06)','orange':'rgba(249,115,22,0.06)','yellow':'rgba(234,179,8,0.06)','green':'rgba(34,197,94,0.06)'};
+
+  const buildingCards = results.map((r) => {
+    const reason = generateReasoning(r);
+    return `
+    <div id="bldg-card-${r.building_id}" style="border:1px solid ${riskColor[r.risk]};border-radius:10px;padding:14px;background:${riskBg[r.risk]};margin-bottom:10px;transition:box-shadow 0.3s">
+      <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:10px">
+        <div style="flex:1">
+          <div style="font-size:12px;font-weight:700;margin-bottom:3px">${reason.headline}</div>
+          <div style="font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--text-3)">Building ID: ${r.building_id} &nbsp;&middot;&nbsp; Source: ${r.source}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;white-space:nowrap">
+          ${r.overlap_area_m2 > 0
+            ? `<div style="text-align:right"><div style="font-size:15px;font-weight:700;color:${riskColor[r.risk]};font-family:'JetBrains Mono',monospace">${r.overlap_area_m2.toFixed(1)} m²</div><div style="font-size:9px;color:var(--text-3)">overlap area</div></div>`
+            : `<div style="text-align:right"><div style="font-size:13px;font-weight:700;color:${riskColor[r.risk]};font-family:'JetBrains Mono',monospace">${r.distance_m.toFixed(2)} m</div><div style="font-size:9px;color:var(--text-3)">from corridor</div></div>`}
+          <button onclick="focusBuilding('${r.building_id}')" title="Focus 3D view on this building"
+            style="background:rgba(99,102,241,0.15);border:1px solid rgba(99,102,241,0.3);color:#a5b4fc;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:13px;line-height:1">&#127919;</button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text-2);line-height:1.5;margin-bottom:8px">${reason.body}</div>
+      <div style="font-size:11px;font-weight:600;color:${riskColor[r.risk]};background:rgba(255,255,255,0.04);border-radius:6px;padding:8px 10px">${reason.action}</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <span style="font-size:10px;color:var(--text-3)">Confidence: <strong style="color:var(--text-2)">${r.confidence}</strong></span>
+        ${r.last_updated && r.last_updated !== 'unknown' ? `<span style="font-size:10px;color:var(--text-3)">Last updated: ${r.last_updated}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+  <div style="display:flex;flex-direction:column;height:100%">
+
+    <!-- ► Mini 3D Map -->
+    <div style="position:relative;border-radius:12px;overflow:hidden;margin-bottom:14px;flex-shrink:0">
+      <div id="mini-map" style="width:100%;height:260px;background:#0d1117"></div>
+      <!-- Legend overlay -->
+      <div style="position:absolute;top:8px;left:8px;background:rgba(13,17,23,0.85);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:6px 10px;display:flex;gap:10px;align-items:center">
+        <span style="font-size:10px;font-weight:600;color:var(--text-2)">Risk:</span>
+        ${[['#ef4444','RED'],['#f97316','ORANGE'],['#eab308','YELLOW'],['#22c55e','CLEAR']].map(([c,l])=>`<span style="display:flex;align-items:center;gap:4px;font-size:10px;color:${c}"><span style="width:8px;height:8px;background:${c};border-radius:2px;display:inline-block"></span>${l}</span>`).join('')}
+        <span style="font-size:10px;color:#06b6d4">&#9644; Corridor</span>
+      </div>
+      <div style="position:absolute;bottom:8px;left:8px;font-size:10px;color:var(--text-3);background:rgba(13,17,23,0.7);border-radius:4px;padding:3px 7px">Click &#127919; on any building to focus</div>
+    </div>
+
+    <!-- Case file body (scrollable) -->
+    <div style="flex:1;overflow-y:auto">
+      <!-- Header -->
+      <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+        <div style="font-size:16px;font-weight:700;letter-spacing:-0.4px;margin-bottom:3px">&#9889; Clash Analysis Report</div>
+        <div style="font-size:12px;color:var(--text-2);margin-bottom:2px">${run.location_name}</div>
+        <div style="font-size:11px;color:var(--text-3)">${run.run_at} &nbsp;&middot;&nbsp; ${run.buffer_m}m corridor buffer</div>
+      </div>
+
+      <!-- Summary chips -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+        ${Object.entries(byRisk).map(([risk,cnt]) => cnt > 0 ? `<div style="padding:5px 12px;border-radius:8px;background:${riskBg[risk]};border:1px solid ${riskColor[risk]};font-size:12px;font-weight:700;color:${riskColor[risk]}">${cnt} ${risk.toUpperCase()}</div>` : '').join('')}
+        <div style="padding:5px 12px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid var(--border);font-size:12px;color:var(--text-2)">${run.total} total</div>
+      </div>
+
+      <!-- Recommendation -->
+      <div style="background:rgba(99,102,241,0.07);border:1px solid rgba(99,102,241,0.2);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:var(--text-2)">
+        <strong style="color:#a5b4fc">&#128204; Overall:</strong> ${s.recommendation || '—'}
+      </div>
+
+      <!-- Per-building cards -->
+      <div style="font-size:11px;font-weight:700;margin-bottom:10px;color:var(--text)">Per-Building Analysis (${results.length} structures)</div>
+      ${buildingCards}
+    </div>
+  </div>`;
+}
+
+function renderDocCaseFile(doc) {
+  const p = doc.parsed || {};
+  const pts = p.alignment_points || [];
+  return `
+  <div>
+    <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+      <div style="font-size:18px;font-weight:700;letter-spacing:-0.5px;margin-bottom:4px">📄 Document Analysis Record</div>
+      <div style="font-size:12px;color:var(--text-2);margin-bottom:2px">${doc.filename}</div>
+      <div style="font-size:11px;color:var(--text-3)">${doc.uploaded_at} &nbsp;·&nbsp; AI provider: ${doc.provider || '—'}</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+      ${[
+        ['Structure Type', p.structure_type || 'Not found'],
+        ['Corridor Width', p.width_m != null ? p.width_m + ' m' : 'Not found'],
+        ['Min Clearance', p.height_clearance_m != null ? p.height_clearance_m + ' m' : 'Not found'],
+        ['Alignment Points', pts.length > 0 ? pts.length + ' coordinates' : 'None found'],
+      ].map(([k,v]) => `
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:10px 12px">
+          <div style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">${k}</div>
+          <div style="font-size:13px;font-weight:600">${v}</div>
+        </div>`).join('')}
+    </div>
+
+    ${p.notes ? `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:16px">
+      <div style="font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">AI Parsing Notes</div>
+      <div style="font-size:12px;color:var(--text-2);line-height:1.5">${p.notes}</div>
+    </div>` : ''}
+
+    ${pts.length > 0 ? `
+    <div style="font-size:11px;font-weight:700;margin-bottom:8px">Extracted Alignment Coordinates</div>
+    <pre style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-2);background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:12px;overflow-x:auto;white-space:pre-wrap">${JSON.stringify(pts, null, 2)}</pre>` : ''}
+  </div>`;
+}
+
+async function api(path, opts={}) {
+  const r = await fetch(API + path, opts);
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+  return r.json();
+}
+
+async function refreshAll() {
+  await loadClashData();
+}
+
+async function loadClashData() {
+  try {
+    clashData = await api('/api/run-clash-check', {method:'POST'});
+    renderDashboard(clashData);
+    renderClashPanel(clashData);
+    document.getElementById('api-status-text').textContent = 'API Connected';
+    document.querySelector('.status-pill').style.borderColor = 'rgba(34,197,94,0.3)';
+  } catch(e) {
+    document.getElementById('api-status-text').textContent = 'API Offline';
+    document.querySelector('.status-pill').style.borderColor = 'rgba(239,68,68,0.3)';
+    document.querySelector('.status-pill').style.color = 'var(--red)';
+    document.querySelector('.pulse').style.background = 'var(--red)';
+  }
+}
+
+// ── Dashboard ───────────────────────────────────────────────────────────────
+function renderDashboard(data) {
+  const s = data.summary;
+  document.getElementById('d-total').textContent   = s.total_structures;
+  document.getElementById('d-flagged').textContent = s.flagged;
+  document.getElementById('d-red-txt').textContent = `${s.by_risk?.red ?? 0} direct overlap · ${s.by_risk?.orange ?? 0} near-miss`;
+  document.getElementById('nav-red-badge').textContent = s.by_risk?.red ?? 0;
+
+  // Risk bar
+  const total = s.total_structures || 1;
+  const bar = document.getElementById('risk-bar');
+  bar.innerHTML = Object.entries(s.by_risk || {}).map(([risk, cnt]) =>
+    `<div class="risk-bar-seg" style="width:${cnt/total*100}%;background:${RISK_META[risk]?.color}"></div>`
+  ).join('');
+
+  // Risk rows
+  const rr = document.getElementById('risk-rows');
+  rr.innerHTML = Object.entries(s.by_risk || {}).map(([risk, cnt]) =>
+    `<div class="risk-row">
+      <div class="risk-dot" style="background:${RISK_META[risk]?.color}"></div>
+      <span class="risk-name">${RISK_META[risk]?.label}</span>
+      <span class="risk-count" style="color:${RISK_META[risk]?.color}">${cnt}</span>
+      <span class="risk-pct">${(cnt/total*100).toFixed(0)}%</span>
+    </div>`
+  ).join('');
+
+  // Activity log
+  document.getElementById('activity-log').innerHTML = [
+    { color:'var(--green)',  title:'Clash check completed',              meta:`${s.total_structures} buildings analyzed · ${s.flagged} flagged` },
+    { color:'var(--accent)', title:'Scene data loaded for 3D viewer',    meta:`${s.total_structures} footprints + alignment coords` },
+    { color:'var(--cyan)',   title:'Risk scoring applied',               meta:`Shapely EPSG:32643 · 15m buffer` },
+    { color:'var(--text-3)', title:'Building GeoJSON loaded from OSM',   meta:'nagpur_buildings.geojson · 172 records' },
+    { color:'var(--text-3)', title:'Alignment GeoJSON loaded',           meta:'flyover_alignment.geojson · 5 waypoints' },
+  ].map(i => `<div class="timeline-item">
+    <div class="tl-dot" style="background:${i.color}"></div>
+    <div class="tl-body">
+      <div class="tl-title">${i.title}</div>
+      <div class="tl-meta">${i.meta}</div>
+    </div>
+  </div>`).join('');
+
+  // Top conflicts table
+  const reds = (data.results || []).filter(r => r.risk === 'red').slice(0,5);
+  document.getElementById('dash-table-body').innerHTML = reds.length
+    ? reds.map(r => `<tr>
+        <td class="mono" style="color:var(--text)">${String(r.building_id).slice(0,10)}</td>
+        <td><span class="risk-chip chip-${r.risk}">${r.risk.toUpperCase()}</span></td>
+        <td class="mono" style="color:var(--red)">${(r.distance_m ?? 0).toFixed(1)}m</td>
+        <td style="color:var(--text-3);font-size:11px">${RISK_META[r.risk]?.action}</td>
+      </tr>`).join('')
+    : '<tr><td colspan="4" style="color:var(--text-3);text-align:center;padding:20px">No critical conflicts found</td></tr>';
+}
+
+// ── Clash Panel ──────────────────────────────────────────────────────────────
+function renderClashPanel(data) {
+  const s = data.summary;
+  document.getElementById('clash-summary').innerHTML = Object.entries(s.by_risk || {}).map(([risk, cnt]) => `
+    <div class="stat-card" style="--accent-bar:linear-gradient(90deg,${RISK_META[risk]?.color},${RISK_META[risk]?.color}88)">
+      <div class="stat-val" style="color:${RISK_META[risk]?.color}">${cnt}</div>
+      <div class="stat-lbl">${RISK_META[risk]?.label}</div>
+    </div>`).join('');
+
+  renderClashTable(data.results || []);
+}
+
+function renderClashTable(results) {
+  const filter = document.getElementById('risk-filter')?.value || 'all';
+  const rows = filter === 'all' ? results : results.filter(r => r.risk === filter);
+  document.getElementById('clash-table-body').innerHTML = rows.length
+    ? rows.map((r,i) => `<tr>
+        <td style="color:var(--text-3)">${i+1}</td>
+        <td class="mono">${String(r.building_id).slice(0,12)}</td>
+        <td><span class="risk-chip chip-${r.risk}">${r.risk.toUpperCase()}</span></td>
+        <td class="mono" style="color:${RISK_META[r.risk]?.color}">${(r.distance_m??0).toFixed(2)}</td>
+        <td class="mono" style="color:var(--text-2)">${r.overlap_area_m2 ? r.overlap_area_m2.toFixed(1)+'m²' : '—'}</td>
+        <td><div class="progress-bar" style="width:80px;margin:0"><div class="progress-fill" style="width:${(r.confidence??0.8)*100}%"></div></div></td>
+        <td style="font-size:11px;color:var(--text-3)">${RISK_META[r.risk]?.action}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="7" style="color:var(--text-3);text-align:center;padding:24px">No results for this filter</td></tr>`;
+}
+
+function filterTable() { if (clashData) renderClashTable(clashData.results || []); }
+
+async function runClashCheck() {
+  const btn = document.getElementById('clash-btn');
+  btn.disabled = true; btn.textContent = '⏳ Running...';
+  try {
+    clashData = await api('/api/run-clash-check', {method:'POST'});
+    renderClashPanel(clashData);
+    renderDashboard(clashData);
+  } catch(e) { alert('Clash check failed: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = '⚡ Re-run Check'; }
+}
+
+// ── Document Upload ──────────────────────────────────────────────────────────
+async function uploadDocument(file) {
+  if (!file) return;
+  document.getElementById('doc-loading').style.display = 'block';
+  document.getElementById('doc-result').classList.remove('visible');
+  document.getElementById('doc-placeholder').style.display = 'none';
+
+  // Animate progress
+  let pct = 0;
+  const prog = document.getElementById('doc-progress');
+  const iv = setInterval(() => { pct = Math.min(pct + Math.random()*12, 88); prog.style.width = pct + '%'; }, 300);
+
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const r = await fetch(API + '/api/parse-document', { method:'POST', body:fd });
+    const d = await r.json();
+    clearInterval(iv); prog.style.width = '100%';
+    setTimeout(() => {
+      document.getElementById('doc-loading').style.display = 'none';
+      showDocResult(d);
+    }, 300);
+  } catch(e) {
+    clearInterval(iv);
+    document.getElementById('doc-loading').style.display = 'none';
+    alert('Parse failed: ' + e.message);
+  }
+}
+
+function showDocResult(d) {
+  const fields = [
+    ['Structure Type',     d.structure_type  || '—'],
+    ['Corridor Width',     d.width_m         ? d.width_m + 'm' : '—'],
+    ['Height Clearance',   d.height_clearance_m ? d.height_clearance_m + 'm' : '—'],
+    ['Alignment Points',   d.alignment_points?.length ? d.alignment_points.length + ' found' : '—'],
+    ['AI Provider',        d._provider || 'gemini'],
+    ['Notes',              d.notes || '—'],
+  ];
+  document.getElementById('doc-result-rows').innerHTML = fields.map(([k,v]) =>
+    `<div class="result-row"><span class="result-key">${k}</span><span class="result-val">${v}</span></div>`
+  ).join('');
+  document.getElementById('doc-coords').textContent =
+    d.alignment_points?.length
+      ? JSON.stringify(d.alignment_points, null, 2)
+      : 'No coordinates extracted';
+  document.getElementById('doc-result').classList.add('visible');
+}
+
+// ── Vision: Height Check ─────────────────────────────────────────────────────
+async function runHeightCheck(file) {
+  if (!file) return;
+  document.getElementById('height-loading').style.display = 'flex';
+  document.getElementById('height-result').classList.remove('visible');
+  const recorded = document.getElementById('recorded-height').value || '10';
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const r = await fetch(`${API}/api/verify-height?recorded_height_m=${recorded}`, { method:'POST', body:fd });
+    const d = await r.json();
+    document.getElementById('height-loading').style.display = 'none';
+    showHeightResult(d);
+  } catch(e) {
+    document.getElementById('height-loading').style.display = 'none';
+    alert('Height check failed: ' + e.message);
+  }
+}
+
+function showHeightResult(d) {
+  const mismatch = d.likely_mismatch;
+  const fields = [
+    ['Estimated Floors',    d.estimated_floors ?? '—'],
+    ['Estimated Height',    d.estimated_height_m ? d.estimated_height_m + 'm' : '—'],
+    ['Recorded Height',     d.recorded_height_m + 'm'],
+    ['Mismatch Detected',   mismatch ? '⚠️ YES — resurvey advised' : '✓ Within tolerance'],
+    ['Confidence Impact',   d.confidence_adjustment || '—'],
+    ['AI Provider',         d._provider || '—'],
+  ];
+  document.getElementById('height-result-rows').innerHTML = fields.map(([k,v]) =>
+    `<div class="result-row"><span class="result-key">${k}</span>
+     <span class="result-val" style="${k==='Mismatch Detected'&&mismatch?'color:var(--red)':'color:var(--green)'}">${v}</span></div>`
+  ).join('');
+  if (d.reasoning) {
+    document.getElementById('height-result-rows').insertAdjacentHTML('beforeend',
+      `<div style="margin-top:10px;padding:10px;background:var(--bg);border-radius:8px;font-size:11px;color:var(--text-2);border:1px solid var(--border)">${d.reasoning}</div>`);
+  }
+  document.getElementById('height-result').classList.add('visible');
+}
+
+// ── Vision: Segmentation ─────────────────────────────────────────────────────
+async function runSegmentCheck(file) {
+  if (!file) return;
+  document.getElementById('seg-loading').style.display = 'flex';
+  document.getElementById('seg-result').classList.remove('visible');
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const r = await fetch(`${API}/api/detect-unregistered`, { method:'POST', body:fd });
+    const d = await r.json();
+    document.getElementById('seg-loading').style.display = 'none';
+    showSegResult(d);
+  } catch(e) {
+    document.getElementById('seg-loading').style.display = 'none';
+    alert('Detection failed: ' + e.message);
+  }
+}
+
+function showSegResult(d) {
+  const unregd = d.possible_unregistered || 0;
+  const fields = [
+    ['Detected Structures', d.detected_structures ?? '—'],
+    ['Known OSM Records',   d.known_records ?? 172],
+    ['Residential Est.',    d.residential_estimate ?? '—'],
+    ['Commercial Est.',     d.commercial_estimate ?? '—'],
+    ['Informal Flags',      d.informal_flags ?? '—'],
+    ['Possibly Unregistered', unregd > 0 ? `⚠️ ${unregd}` : '✓ 0'],
+    ['AI Provider',         d._provider || '—'],
+  ];
+  document.getElementById('seg-result-rows').innerHTML = fields.map(([k,v]) =>
+    `<div class="result-row"><span class="result-key">${k}</span>
+     <span class="result-val" style="${k==='Possibly Unregistered'&&unregd>0?'color:var(--orange)':''}">${v}</span></div>`
+  ).join('');
+  if (d.gemini_notes) {
+    document.getElementById('seg-notes').textContent = '💬 ' + d.gemini_notes;
+  }
+  document.getElementById('seg-result').classList.add('visible');
+}
+
+// ── 3D Map ───────────────────────────────────────────────────────────────────
+async function initMap() {
+  if (mapInitialized) return;
+  mapInitialized = true;
+
+  const centre = sceneData?.centre || [79.0843, 21.1641];
+
+  map = new maplibregl.Map({
+    container: 'map',
+    style: {
+      version: 8,
+      sources: { carto: {
+        type:'raster',
+        tiles:['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'],
+        tileSize:256, attribution:'© CARTO © OSM',
+      }},
+      layers:[{ id:'bg', type:'raster', source:'carto' }]
+    },
+    center: centre, zoom:15, pitch:55, bearing:-20, antialias:true,
+  });
+
+  map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+
+  map.on('mousemove', e => {
+    document.getElementById('map-coord').textContent =
+      `${e.lngLat.lat.toFixed(4)}°N ${e.lngLat.lng.toFixed(4)}°E`;
+  });
+  map.on('pitch', () => {
+    document.getElementById('map-pitch-chip').textContent = `Pitch ${map.getPitch().toFixed(0)}°`;
+  });
+
+  map.on('load', async () => {
+    try {
+      sceneData = await api('/api/scene-data', {method:'GET'});
+      renderMapLayers();
+    } catch(e) { renderMapLayers(); }
+  });
+}
+
+function renderMapLayers() {
+  const buildings = (sceneData?.buildings || []);
+  const COLORS = {
+    red:[239,68,68,220], orange:[249,115,22,180],
+    yellow:[234,179,8,140], green:[34,197,94,100] // Brightened green and increased opacity
+  };
+  const HEIGHTS = { red:14, orange:10, yellow:7, green:3 };
+
+  const layers = [];
+
+  // Deck.gl Lighting for cinematic shadows
+  const ambientLight = new deck.AmbientLight({ color: [255, 255, 255], intensity: 1.0 });
+  const dirLight = new deck.DirectionalLight({
+    color: [255, 255, 255],
+    intensity: 2.5,
+    direction: [-3, -4, -1],
+    _shadow: true // Enable shadow casting
+  });
+  // FIX: LightingEffect takes arguments, not an object
+  const lightingEffect = new deck.LightingEffect(ambientLight, dirLight);
+
+  if (buildings.length > 0) {
+    layers.push(new deck.PolygonLayer({
+      id:'bldgs', data:buildings,
+      getPolygon: d => d.coordinates,
+      getElevation: d => HEIGHTS[d.risk] || 4,
+      getFillColor: d => COLORS[d.risk] || COLORS.green,
+      getLineColor: d => { const c=COLORS[d.risk]||COLORS.green; return [c[0],c[1],c[2],255]; },
+      lineWidthMinPixels:1, extruded:true, pickable:true, autoHighlight:true,
+      highlightColor:[255,255,255,50],
+      material:{ambient:0.35,diffuse:0.65,shininess:40},
+      onClick:({object}) => showMapTooltip(object),
+    }));
+  }
+
+  const alignment = sceneData?.alignment || [[79.0760,21.1720],[79.0790,21.1690],[79.0820,21.1660],[79.0850,21.1620],[79.0880,21.1570]];
+  const bufferM = sceneData?.buffer_m || 15;
+
+  layers.push(new deck.PathLayer({
+    id:'corridor', data:[{path:alignment, w:bufferM}],
+    getPath:d=>d.path, getWidth:d=>d.w, getColor:[59,130,246,100],
+    widthUnits:'meters', pickable:false,
+  }));
+  layers.push(new deck.PathLayer({
+    id:'centreline', data:[{path:alignment}],
+    getPath:d=>d.path, getWidth:3, getColor:[147,197,253,255], widthMinPixels:2,
+  }));
+
+  if (!deckOverlay) {
+    deckOverlay = new deck.MapboxOverlay({
+      layers,
+      effects: [lightingEffect]
+    });
+    map.addControl(deckOverlay);
+  } else {
+    deckOverlay.setProps({ layers, effects: [lightingEffect] });
+  }
+
+  // Map legend
+  document.getElementById('map-legend').innerHTML = Object.entries(COLORS).map(([risk]) =>
+    `<div class="risk-row" style="padding:6px 8px">
+      <div class="risk-dot" style="background:${RISK_META[risk]?.color}"></div>
+      <span class="risk-name" style="font-size:11px">${RISK_META[risk]?.label}</span>
+      <span class="risk-count" style="color:${RISK_META[risk]?.color};font-size:12px">${sceneData?.stats?.by_risk?.[risk]??0}</span>
+    </div>`
+  ).join('');
+}
+
+function showMapTooltip(obj) {
+  if (!obj) return;
+  const labels = { red:'🔴 Direct Overlap', orange:'🟠 Near Miss', yellow:'🟡 Warning Zone', green:'🟢 Clear' };
+  
+  // Cinematic fly-to animation (zoom in tight and high pitch)
+  const centroid = _bboxCentroid(obj.coordinates);
+  if (centroid && map) {
+    map.flyTo({
+      center: centroid,
+      zoom: 18.5,
+      pitch: 75,
+      bearing: map.getBearing() + 15, // rotate slightly for 3D effect
+      duration: 1200,
+      essential: true
+    });
+  }
+  
+  // Try to find the full data to show the report
+  let fullData = obj;
+  if (clashData && clashData.results) {
+    const found = clashData.results.find(r => String(r.building_id) === String(obj.osmid));
+    if (found) fullData = found;
+  }
+
+  document.getElementById('tt-id').textContent = `Building: ${obj.osmid || 'unknown'}`;
+  document.getElementById('tt-risk').textContent = labels[obj.risk] || obj.risk;
+  
+  let distText = obj.distance_m != null ? `${obj.distance_m.toFixed(1)}m from corridor` : '';
+  if (fullData.overlap_area_m2 > 0) {
+    distText = `${fullData.overlap_area_m2.toFixed(1)}m² overlap`;
+  }
+  document.getElementById('tt-dist').textContent = distText;
+
+  const tt = document.getElementById('map-tooltip');
+  
+  // Add reasoning report to tooltip
+  let reasonEl = document.getElementById('tt-reason');
+  if (!reasonEl) {
+    reasonEl = document.createElement('div');
+    reasonEl.id = 'tt-reason';
+    reasonEl.style.marginTop = '8px';
+    reasonEl.style.paddingTop = '8px';
+    reasonEl.style.borderTop = '1px solid rgba(255,255,255,0.1)';
+    reasonEl.style.fontSize = '10px';
+    reasonEl.style.color = 'var(--text-2)';
+    reasonEl.style.whiteSpace = 'normal';
+    reasonEl.style.maxWidth = '250px';
+    reasonEl.style.lineHeight = '1.4';
+    tt.appendChild(reasonEl);
+  }
+  
+  // Use the reasoning generator
+  try {
+    const reason = generateReasoning(fullData);
+    reasonEl.innerHTML = `<strong style="color:var(--text);margin-bottom:4px;display:block">${reason.headline}</strong>${reason.body}<div style="margin-top:6px;color:${RISK_META[obj.risk]?.color}">${reason.action}</div>`;
+    reasonEl.style.display = 'block';
+  } catch(e) {
+    reasonEl.style.display = 'none';
+  }
+
+  tt.style.display = 'block';
+  // Extended timeout to allow reading the report
+  setTimeout(() => tt.style.display = 'none', 6000);
+}
+
+map?.on?.('mousemove', e => {
+  const tt = document.getElementById('map-tooltip');
+  tt.style.left = (e.point.x + 14) + 'px';
+  tt.style.top  = (e.point.y - 44) + 'px';
+});
+
+function resetMapView() {
+  map?.easeTo({ center:[79.0843, 21.1641], zoom:14, pitch:55, bearing:-20, duration:1000 });
+}
+
+let currentMapStyle = 'dark';
+function toggleMapStyle() {
+  if (!map) return;
+  if (currentMapStyle === 'dark') {
+    currentMapStyle = 'satellite';
+    map.setStyle({
+      version: 8,
+      sources: { gmap: { type:'raster', tiles:['https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'], tileSize:256, attribution:'© Google' } },
+      layers:[{ id:'bg', type:'raster', source:'gmap' }]
+    });
+    document.getElementById('btn-toggle-style').textContent = '🗺 Toggle Dark Map';
+  } else {
+    currentMapStyle = 'dark';
+    map.setStyle({
+      version: 8,
+      sources: { carto: { type:'raster', tiles:['https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'], tileSize:256, attribution:'© CARTO © OSM' } },
+      layers:[{ id:'bg', type:'raster', source:'carto' }]
+    });
+    document.getElementById('btn-toggle-style').textContent = '🗺 Toggle Satellite';
+  }
+}
+
+// ── Exports ──────────────────────────────────────────────────────────────────
+async function downloadDXF() {
+  const btn = document.getElementById('dxf-btn');
+  btn.disabled=true; btn.textContent='⏳ Generating...';
+  try {
+    const r = await fetch(API + '/api/export-dxf');
+    if (!r.ok) throw new Error('Export failed');
+    const b = await r.blob();
+    const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(b), download:'clashscreen_report.dxf'});
+    a.click(); URL.revokeObjectURL(a.href);
+    btn.textContent='✓ Downloaded!';
+    setTimeout(() => { btn.disabled=false; btn.textContent='⬇ Download'; }, 2000);
+  } catch(e) { btn.disabled=false; btn.textContent='✗ Error'; alert(e.message); }
+}
+
+function downloadGeoJSON() {
+  if (!clashData) return alert('Run clash check first');
+  const blob = new Blob([JSON.stringify(clashData,null,2)], {type:'application/json'});
+  const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:'clashscreen_results.geojson'});
+  a.click();
+}
+
+function downloadJSON() {
+  if (!clashData) return alert('Run clash check first');
+  const blob = new Blob([JSON.stringify(clashData,null,2)], {type:'application/json'});
+  const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:'clashscreen_report.json'});
+  a.click();
+}
+
+function downloadCSV() {
+  if (!clashData?.results) return alert('Run clash check first');
+  const rows = [['building_id','risk','distance_m','confidence','action']];
+  clashData.results.forEach(r => rows.push([r.building_id, r.risk, (r.distance_m??0).toFixed(2), (r.confidence??0.8).toFixed(2), RISK_META[r.risk]?.action]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:'clashscreen_report.csv'});
+  a.click();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadClashData();
+</script>
+</body>
+</html>

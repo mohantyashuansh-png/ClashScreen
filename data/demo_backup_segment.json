@@ -1,0 +1,13 @@
+{
+  "source": "cached-backup",
+  "filename": "satellite_test.jpg",
+  "detected_structures": 175,
+  "residential_estimate": 152,
+  "commercial_estimate": 6,
+  "informal_flags": 17,
+  "known_records": 172,
+  "possible_unregistered": 3,
+  "gemini_notes": "The image quality is good, showing dense urban development with a significant cluster of informal structures and one large building under construction.",
+  "caveat": "Count comparison only \u2014 pixel-to-coordinate georeferencing of individual structures is a future extension.",
+  "_provider": "gemini-2.5-flash"
+}

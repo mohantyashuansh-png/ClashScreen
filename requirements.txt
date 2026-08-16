@@ -1,0 +1,22 @@
+fastapi
+uvicorn[standard]
+geopandas
+shapely
+pyproj
+osmnx
+pdfplumber
+pymupdf
+google-genai
+anthropic
+python-multipart
+requests
+python-dotenv
+
+# Phase 8 — Height Freshness Check
+onnxruntime-gpu          # CUDA inference for Depth-Anything-V2 fallback (RTX 2050)
+opencv-python            # image preprocessing
+huggingface_hub          # ONNX model download (run scripts/fetch_depth_model.py once)
+
+# Phase 9 — Unregistered Structure Detection
+ultralytics              # YOLOv8s building segmentation fallback
+                         # NOTE: install with Python 3.10 venv (ml-env) for CUDA torch support

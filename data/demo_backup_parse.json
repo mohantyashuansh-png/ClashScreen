@@ -1,0 +1,31 @@
+{
+  "source": "cached-backup",
+  "filename": "sample_tender.pdf",
+  "alignment_points": [
+    [
+      21.172,
+      79.076
+    ],
+    [
+      21.169,
+      79.08
+    ],
+    [
+      21.166,
+      79.084
+    ],
+    [
+      21.163,
+      79.088
+    ],
+    [
+      21.156,
+      79.099
+    ]
+  ],
+  "width_m": 12.0,
+  "height_clearance_m": 6.0,
+  "structure_type": "Flyover",
+  "notes": "Alignment points, width, height clearance, and structure type were extracted. Chainage points mentioned: 0+000 (Indora Chowk) and 2+100 (Dighori Naka).",
+  "_provider": "gemini-2.0-flash"
+}

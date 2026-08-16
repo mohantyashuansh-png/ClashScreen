@@ -1,0 +1,11 @@
+{
+  "source": "cached-backup",
+  "filename": "building_photo.jpg",
+  "estimated_floors": 3,
+  "estimated_height_m": 10.5,
+  "recorded_height_m": 10.0,
+  "likely_mismatch": false,
+  "confidence_adjustment": "unchanged",
+  "reasoning": "I estimated 3 above-ground floors, including the ground floor shop, resulting in a height of approximately 10.5 meters when accounting for a small rooftop structure.",
+  "_provider": "gemini-2.5-flash"
+}

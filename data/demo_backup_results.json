@@ -1,0 +1,1571 @@
+{
+  "source": "cached-backup",
+  "buffer_meters": 15,
+  "summary": {
+    "total_structures": 172,
+    "flagged": 10,
+    "clear": 162,
+    "by_risk": {
+      "red": 7,
+      "orange": 1,
+      "yellow": 2,
+      "green": 162
+    },
+    "by_confidence": {
+      "high": 0,
+      "medium": 172,
+      "low": 0
+    },
+    "recommendation": "10 of 172 structures flagged \u2014 prioritize 7 red + 1 orange for certified survey."
+  },
+  "results": [
+    {
+      "building_id": "314727571",
+      "distance_m": 0.0,
+      "overlap": true,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "red",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314727596",
+      "distance_m": 0.0,
+      "overlap": true,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "red",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968104",
+      "distance_m": 0.0,
+      "overlap": true,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "red",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "816853466",
+      "distance_m": 0.0,
+      "overlap": true,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "red",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1392307472",
+      "distance_m": 0.0,
+      "overlap": true,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "red",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252511",
+      "distance_m": 0.0,
+      "overlap": true,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "red",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252512",
+      "distance_m": 0.0,
+      "overlap": true,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "red",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "755110864",
+      "distance_m": 1.93,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "orange",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968110",
+      "distance_m": 11.33,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "yellow",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1241310456",
+      "distance_m": 8.55,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "yellow",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "4220274",
+      "distance_m": 1057.13,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "12313449",
+      "distance_m": 371.81,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "280422563",
+      "distance_m": 609.3,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "280422720",
+      "distance_m": 635.53,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "290630120",
+      "distance_m": 636.1,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314123065",
+      "distance_m": 571.98,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314123066",
+      "distance_m": 486.31,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314123067",
+      "distance_m": 800.81,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314123068",
+      "distance_m": 739.46,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314123076",
+      "distance_m": 737.74,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314123080",
+      "distance_m": 772.28,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314123085",
+      "distance_m": 27.32,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314125388",
+      "distance_m": 142.14,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314125399",
+      "distance_m": 74.44,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314128764",
+      "distance_m": 908.15,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "314128766",
+      "distance_m": 871.42,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "463130896",
+      "distance_m": 45.68,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "463130901",
+      "distance_m": 332.21,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "463130902",
+      "distance_m": 286.28,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "463130903",
+      "distance_m": 320.92,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "463130904",
+      "distance_m": 315.73,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "465230260",
+      "distance_m": 42.71,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616867309",
+      "distance_m": 232.33,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616867313",
+      "distance_m": 138.38,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616867314",
+      "distance_m": 198.28,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870038",
+      "distance_m": 292.79,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870040",
+      "distance_m": 85.44,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870042",
+      "distance_m": 139.14,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870044",
+      "distance_m": 217.19,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870045",
+      "distance_m": 476.5,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870047",
+      "distance_m": 396.95,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870049",
+      "distance_m": 270.55,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870051",
+      "distance_m": 353.71,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870052",
+      "distance_m": 346.69,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870053",
+      "distance_m": 317.77,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870054",
+      "distance_m": 208.17,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870055",
+      "distance_m": 226.53,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870056",
+      "distance_m": 307.58,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870057",
+      "distance_m": 352.2,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870058",
+      "distance_m": 333.78,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870059",
+      "distance_m": 348.32,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870060",
+      "distance_m": 362.73,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870061",
+      "distance_m": 391.3,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870062",
+      "distance_m": 377.93,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870063",
+      "distance_m": 352.58,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870064",
+      "distance_m": 276.75,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870065",
+      "distance_m": 264.27,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870066",
+      "distance_m": 248.92,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870067",
+      "distance_m": 245.18,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616870068",
+      "distance_m": 222.57,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616873474",
+      "distance_m": 622.81,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968105",
+      "distance_m": 23.81,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968106",
+      "distance_m": 198.61,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968107",
+      "distance_m": 224.49,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968108",
+      "distance_m": 183.34,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968109",
+      "distance_m": 122.04,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968113",
+      "distance_m": 293.36,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968114",
+      "distance_m": 424.38,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "616968115",
+      "distance_m": 452.51,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "629487558",
+      "distance_m": 820.74,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "629487559",
+      "distance_m": 752.94,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "629487560",
+      "distance_m": 697.08,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "753862925",
+      "distance_m": 719.4,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "754374530",
+      "distance_m": 70.98,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "754400619",
+      "distance_m": 553.31,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "754415107",
+      "distance_m": 261.52,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "754581867",
+      "distance_m": 77.37,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "754632231",
+      "distance_m": 740.33,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "755223947",
+      "distance_m": 60.29,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "757460578",
+      "distance_m": 522.29,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "774546300",
+      "distance_m": 126.49,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "779094510",
+      "distance_m": 508.38,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "779094511",
+      "distance_m": 566.0,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "816853419",
+      "distance_m": 306.83,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "816853443",
+      "distance_m": 186.54,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "816853456",
+      "distance_m": 430.66,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "816853459",
+      "distance_m": 520.46,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "816853469",
+      "distance_m": 203.71,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "816853471",
+      "distance_m": 400.47,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "906957985",
+      "distance_m": 308.64,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "906957989",
+      "distance_m": 499.19,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "906957992",
+      "distance_m": 522.92,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "906957993",
+      "distance_m": 616.74,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "906957994",
+      "distance_m": 604.14,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1122586079",
+      "distance_m": 73.25,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1487171222",
+      "distance_m": 373.19,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1487171513",
+      "distance_m": 430.81,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1487171830",
+      "distance_m": 438.62,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1487172882",
+      "distance_m": 234.65,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1487178264",
+      "distance_m": 470.91,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1487178702",
+      "distance_m": 454.73,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1487179229",
+      "distance_m": 478.2,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492049706",
+      "distance_m": 952.22,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492049981",
+      "distance_m": 958.86,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492049994",
+      "distance_m": 1021.59,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492080904",
+      "distance_m": 1160.42,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492081500",
+      "distance_m": 1166.15,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492081746",
+      "distance_m": 1178.15,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492081916",
+      "distance_m": 875.97,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082052",
+      "distance_m": 794.52,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082132",
+      "distance_m": 784.25,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082153",
+      "distance_m": 695.45,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082159",
+      "distance_m": 675.91,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082198",
+      "distance_m": 685.23,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082227",
+      "distance_m": 739.42,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082319",
+      "distance_m": 748.1,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082354",
+      "distance_m": 799.33,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082423",
+      "distance_m": 844.75,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1492082549",
+      "distance_m": 787.66,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1516802042",
+      "distance_m": 411.76,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1516825780",
+      "distance_m": 446.0,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1516826214",
+      "distance_m": 485.35,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534244371",
+      "distance_m": 268.89,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252508",
+      "distance_m": 308.07,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252509",
+      "distance_m": 256.39,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252510",
+      "distance_m": 32.06,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252513",
+      "distance_m": 57.2,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252514",
+      "distance_m": 201.0,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252515",
+      "distance_m": 267.63,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252516",
+      "distance_m": 444.1,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252517",
+      "distance_m": 571.54,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1534252518",
+      "distance_m": 643.42,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009016",
+      "distance_m": 658.67,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009019",
+      "distance_m": 602.74,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009020",
+      "distance_m": 600.58,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009021",
+      "distance_m": 474.02,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009022",
+      "distance_m": 580.68,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009023",
+      "distance_m": 15.23,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009077",
+      "distance_m": 164.85,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009078",
+      "distance_m": 60.54,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009079",
+      "distance_m": 27.08,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009106",
+      "distance_m": 56.82,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009107",
+      "distance_m": 22.84,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009108",
+      "distance_m": 45.37,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009109",
+      "distance_m": 58.46,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009110",
+      "distance_m": 62.05,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009111",
+      "distance_m": 72.48,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009112",
+      "distance_m": 88.76,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009113",
+      "distance_m": 136.16,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009114",
+      "distance_m": 213.84,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009115",
+      "distance_m": 172.94,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009116",
+      "distance_m": 547.38,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009117",
+      "distance_m": 571.29,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009125",
+      "distance_m": 985.8,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009126",
+      "distance_m": 968.77,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009127",
+      "distance_m": 1026.46,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009129",
+      "distance_m": 1083.96,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009130",
+      "distance_m": 999.91,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009131",
+      "distance_m": 891.3,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009132",
+      "distance_m": 899.36,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009133",
+      "distance_m": 905.98,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009134",
+      "distance_m": 882.31,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009135",
+      "distance_m": 875.71,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009136",
+      "distance_m": 929.07,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009137",
+      "distance_m": 650.35,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009138",
+      "distance_m": 648.28,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009139",
+      "distance_m": 571.28,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009140",
+      "distance_m": 578.49,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009141",
+      "distance_m": 470.72,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009157",
+      "distance_m": 15.07,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009158",
+      "distance_m": 180.11,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    },
+    {
+      "building_id": "1539009159",
+      "distance_m": 338.18,
+      "overlap": false,
+      "source": "OSM",
+      "last_updated": "unknown",
+      "risk": "green",
+      "confidence": "medium"
+    }
+  ]
+}
